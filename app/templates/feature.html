@@ -1,0 +1,23 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<p class="eyebrow">{{ 'Proposed innovation' if feature.innovation else 'CyberRevive AI workspace' }}</p>
+<h1>{{ feature.title }}</h1>
+<p class="lede">{{ feature.description }}</p>
+<section class="panel" aria-labelledby="preview-title">
+  <span class="status">Pending</span>
+  <h2 id="preview-title">Workflow preview</h2>
+  <p>{{ feature.planned }}</p>
+  <p class="muted" id="pending-note">Input and processing will become available in a later phase.</p>
+  <fieldset disabled aria-describedby="pending-note">
+    {% for label, kind in feature.fields %}
+      <label for="field-{{ loop.index }}">{{ label }}</label>
+      {% if kind == 'textarea' %}
+        <textarea id="field-{{ loop.index }}" rows="4"></textarea>
+      {% else %}
+        <input id="field-{{ loop.index }}" type="{{ kind }}">
+      {% endif %}
+    {% endfor %}
+    <button class="button" type="button" disabled>Processing pending</button>
+  </fieldset>
+</section>
+{% endblock %}

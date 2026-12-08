@@ -1,2 +1,169 @@
-# CyberRevive-AI
-Generative AI-powered cyber fraud detection, damage mapping and adaptive recovery system
+# CyberRevive AI — Intelligent Cyber Fraud Detection and Adaptive Recovery System
+
+Project goal: Generative AI-powered cyber fraud detection, damage mapping and adaptive recovery system.
+
+Phase 3 adds phishing detection, local URL checks, optional VirusTotal reputation, PNG/JPEG QR decoding, and private PostgreSQL scan history. The four advanced cybersecurity tools still display **Pending**. Registration, sign-in, sign-out, dashboard and profile continue to use PostgreSQL. You can browse the landing page without an account.
+
+## Get the project from GitHub
+
+1. Accept your invitation to the private **CyberRevive-AI** repository.
+2. Install [Git for Windows](https://git-scm.com/install/windows), [Python](https://www.python.org/downloads/windows/), and [VS Code](https://code.visualstudio.com/). The project was verified on Python **3.14.2**, Windows AMD64.
+3. On the GitHub repository page, select **Code**, copy the HTTPS URL, and open PowerShell in the folder where you want the project. Replace the placeholder with the repository owner's username or organization:
+
+       git clone https://github.com/OWNER/CyberRevive-AI.git
+       cd CyberRevive-AI
+       code .
+
+   Git may open a browser for GitHub authentication. If `code .` is unavailable, open VS Code and select **File ? Open Folder**, then choose **CyberRevive-AI**.
+4. Open **Terminal ? New Terminal** in VS Code. Run the remaining PowerShell commands from that folder. Each teammate sets up a separate local database and .env.
+
+## Set up PostgreSQL on Windows
+
+1. Download the Windows x86-64 installer from the [official PostgreSQL Windows page](https://www.postgresql.org/download/windows/). In the wizard, include **PostgreSQL Server** and **Command Line Tools**. Select **pgAdmin 4** if you want a graphical database tool. You can clear the option to launch Stack Builder at the end. Keep port **5432** unless another server already uses it. Store the password you choose for the installer’s `postgres` administrator account.
+2. Open **SQL Shell (psql)** from the Start menu. Press Enter for the defaults (localhost, postgres database, port 5432, postgres user), then enter the administrator password. Use your chosen port if you changed it.
+3. At the SQL Shell prompt, create a separate app login and database:
+
+   ```sql
+   CREATE ROLE cyberrevive_app LOGIN;
+   \password cyberrevive_app
+   CREATE DATABASE cyberrevive_db OWNER cyberrevive_app;
+   \q
+   ```
+
+   `\password` prompts for a new database password without placing it in the SQL command. Use a strong password distinct from the administrator password. The app connects as the database owner for local migrations and never needs the `postgres` administrator account.
+4. If SQL Shell cannot connect, open Windows **Services** and check that your PostgreSQL service is running. You can also check its status in PowerShell with `Get-Service -Name '*postgres*'`.
+
+For the graphical setup, open pgAdmin 4 and connect to the local PostgreSQL server using the `postgres` installer account. Right-click **Login/Group Roles ? Create ? Login/Group Role**. Set **Name** to `cyberrevive_app`, set its password under **Definition**, and enable only **Can login?** under **Privileges** while leaving default inheritance enabled. Right-click **Databases ? Create ? Database**. Enter `cyberrevive_db` and select `cyberrevive_app` as **Owner**. Use either this procedure or the SQL Shell procedure above. [pgAdmin role dialog](https://www.pgadmin.org/docs/pgadmin4/latest/role_dialog.html) ? [pgAdmin database dialog](https://www.pgadmin.org/docs/pgadmin4/latest/database_dialog.html)
+
+## Configure and run the app
+
+Open PowerShell in the project folder. If `.venv` already exists, skip the first line. If `.env` already exists, skip the copy command and edit the existing file.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))"
+```
+
+The commands create an isolated Python environment, install the app’s packages, copy the example settings, and generate a random Flask session signing key. If you just copied the template, paste the last command's output into your local `.env` as `SECRET_KEY`. Keep the existing key if one was already generated for you. Set `DATABASE_URL` using the app user and database you created:
+
+```dotenv
+DATABASE_URL=postgresql+psycopg://cyberrevive_app:YOUR_APP_PASSWORD@127.0.0.1:5432/cyberrevive_db
+SECRET_KEY=YOUR_GENERATED_KEY
+SESSION_COOKIE_SECURE=false
+```
+
+Replace the placeholders. URL-encode reserved characters in the database password, for example `@` becomes `%40`. Use `SESSION_COOKIE_SECURE=false` for local HTTP and `true` when serving over HTTPS. Keep your private `.env` out of Git. A VirusTotal key is optional. Gemini is reserved for a later phase.
+
+```powershell
+.\.venv\Scripts\python.exe -m flask --app app db upgrade
+.\.venv\Scripts\python.exe -m flask --app app run --host 127.0.0.1
+```
+
+The first command applies the versioned schema to PostgreSQL. The second starts the local Flask development server. Open [http://127.0.0.1:5000/](http://127.0.0.1:5000/), choose **Sign in**, then **Create an account**. Press **Ctrl+C** to stop the server. If port 5000 is busy, append `--port 5001` and open that port in your browser.
+
+### Environment variables
+
+| Variable | Local setup |
+| --- | --- |
+| `DATABASE_URL` | Required. Use the `postgresql+psycopg` scheme and the `cyberrevive_app` credentials for `cyberrevive_db`. |
+| `SECRET_KEY` | Required. Generate it locally using the command above. Flask uses it to sign session cookies. |
+| `SESSION_COOKIE_SECURE` | Use `false` for local HTTP and `true` under HTTPS. |
+| `VIRUSTOTAL_API_KEY` | Optional. Leave empty for local URL and QR checks. |
+| `GEMINI_API_KEY`, `TESSERACT_CMD` | Reserved for later phases. |
+
+### What the dependencies do
+
+Flask and Jinja serve the site. SQLAlchemy and psycopg connect to PostgreSQL, and Flask-Migrate applies Alembic revisions. Flask-Login, Flask-WTF, and Werkzeug handle sessions, CSRF, and password hashing. Scikit-learn and Joblib train and load the classifier. OpenCV and Pillow process images. Requests calls VirusTotal, while idna and tldextract help validate URLs locally. Install these through `requirements.txt`.
+
+## Project files
+
+| File | Purpose |
+| --- | --- |
+| `app/__init__.py` | Creates the app, validates the PostgreSQL settings, initializes extensions, and handles common errors. |
+| `app/extensions.py` | Configures SQLAlchemy, database migrations, Flask-Login, and CSRF. |
+| `app/models.py` | Defines users, incidents, scans, complaints, assets, asset relationships, and recovery tasks. Each incident belongs to one user and its records inherit that ownership. |
+| `app/forms.py` | Validates account inputs, normalizes email, and checks password strength and confirmation. |
+| `app/routes.py` | Handles account actions, protected pages, and dashboard queries scoped to the signed-in user. |
+| `app/features.py` | Defines the six planned tools and their preview fields. |
+| `app/templates/` | Holds the shared layout, account and profile pages, dashboard, tool previews, and error pages. |
+| `app/static/` | Contains the dark navy and cyan theme and responsive navigation script. |
+| `migrations/` | Contains Alembic settings and the initial database schema revision. |
+| `requirements.txt` | Lists the Python packages used by the app. |
+| `.gitignore` and `.env.example` | Exclude private local files from Git and list the app’s environment settings. |
+| `PROJECT_PLAN.md` | Outlines later implementation phases and acceptance checks. |
+| `AGENTS.md`, `CONTRIBUTING.md` | Explain the architecture, security constraints, and collaboration workflow. |
+
+## Verify your local setup
+
+After running the migration, create an account with a password of at least 15 characters. Try registering the same email in a different case and confirm that the form rejects it. Sign in and confirm the dashboard greets you by name with empty incident, activity, and recovery sections. Open your profile and a feature page, then sign out. Visiting `/dashboard`, `/profile`, or a feature page while signed out should redirect to the sign-in page.
+
+If the app reports a database error, confirm the service is running, check the app user's password and port, and run `flask --app app db upgrade` using the virtual environment's Python as shown above. The app requires PostgreSQL. Python package installation has been checked with Python 3.14.2 on Windows AMD64.
+
+## Phase 3 scanning
+
+Sign in and open **Phishing Detection** or **URL & QR Detection**. Open **Scan history** to see your latest 30 scans. All processed scans use the existing incident and scan tables. History stores derived findings only. Original messages, URLs, QR payloads and image bytes are excluded. Decoded QR content is rendered as plain text only in the immediate response.
+
+Risk classifications describe the available evidence. **High risk** requires at least two malicious VirusTotal engine reports. A malicious or suspicious report, a local URL warning, a phishing-like model prediction, or multiple message warning signs can yield **Suspicious**. **Low risk** may reflect a favorable report without local warnings or a strong legitimate-like model output without warning signs. **Unknown** means there is insufficient evidence, including unscanned URLs. Low risk is not a safety guarantee.
+
+### Phishing dataset and training
+
+The dataset is [MeAJOR v2.0](https://doi.org/10.5281/zenodo.18471483), by Francisco Cardoso, João Vitorino, Paulo Mendes, Eva Maia and Isabel Praça (2026), from GECAD at ISEP/UTPORTO. It combines TREC-05, TREC-06, TREC-07, Nazario Phishing Corpus and Nigerian Fraud email sources with anonymized text and release labels. Zenodo publishes this version under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+For a fresh clone, create an `instance` folder in the project root and download **meajor_cleaned_preprocessed.csv** (about 191 MB) from the [Zenodo Files section](https://zenodo.org/records/18471483#files), place it in the project **instance** folder, then run:
+
+    .\.venv\Scripts\python.exe -m scripts.train_phishing instance/meajor_cleaned_preprocessed.csv
+
+The trainer verifies the release checksum and uses only subject and body as model input. It holds out an entire source corpus, removes conflicting labels and normalized duplicates, excludes exact normalized cross-split matches from training, and fits TF-IDF vocabulary and Logistic Regression only on training examples. Similar templates can still occur across sources. The report is written to **instance/phishing_metrics.json** and the model to **instance/phishing.joblib**. Open the JSON file to see accuracy, precision, recall, F1 and the confusion matrix, with rows as true labels and columns as predictions, ordered benign then phishing. The corpus is English email. Metrics do not establish performance on SMS, other languages, modern attacks, or real-world traffic. Model confidence is uncalibrated. Only load the locally trained artifact.
+
+### Recorded evaluation
+
+The saved model trained on **88,641** examples and was evaluated on **14,645** held-out TREC-06 emails. Accuracy was **94.70%**, phishing precision **84.65%**, phishing recall **94.95%**, and phishing F1 **89.50%**.
+
+| Actual class | Predicted benign | Predicted phishing |
+| --- | ---: | ---: |
+| Benign | 10,561 | 600 |
+| Phishing | 176 | 3,308 |
+
+### Dataset and model distribution
+
+| Artifact | Size on the reference machine | Team setup |
+| --- | ---: | --- |
+| MeAJOR CSV | 191,121,228 bytes (about 182.3 MiB) | Download from Zenodo under CC BY 4.0. The file exceeds GitHub's 100 MiB regular Git limit. |
+| Trained Joblib model | 1,581,232 bytes (about 1.51 MiB) | Train locally. This repository assigns no separate redistribution license to the serialized artifact. Its vocabulary is learned from the corpus. |
+| Evaluation JSON | 576 bytes | Generated by the trainer. This README records the evaluation results. |
+
+All three artifacts stay in the ignored `instance/` folder. Keep the dataset attribution above with any redistributed data, and review the terms for the dataset and trained artifact before distributing either. [GitHub file size limits](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github)
+
+### Optional VirusTotal setup
+
+1. Sign in to [VirusTotal](https://www.virustotal.com/gui/) and open your account's **API key** page.
+2. Add `VIRUSTOTAL_API_KEY=your_key_here` to your private **.env** and restart Flask. Keep the key out of chat, Git and screenshots.
+3. For a live check, enter a public registrable domain root such as `https://python.org/` and tick the consent checkbox. The app looks for an existing report first and submits the root if VirusTotal returns no report. A submission is asynchronous, so check again later if it is pending.
+
+Both report lookups and submissions require consent. Only eligible public domain roots are sent. URLs containing subdomains, custom ports, credentials, paths beyond the root, query strings or fragments remain local, as do IP addresses and known private suffixes. No URL is opened by the app. For QR uploads, leave consent unchecked if you have not verified that the destination is public. VirusTotal can make queried or submitted indicators visible to its community. [VirusTotal URL API](https://docs.virustotal.com/reference/scan-url)
+
+### Try the features locally
+
+- Paste an ordinary scheduling email, then compare it with a message demanding urgent account verification and a password. These manual examples are separate from training and metric calculation.
+- Try `https://example.com/` with consent unchecked, and an invalid value such as `not a URL`. The first should remain Unknown without reputation evidence. The second should show a validation error.
+- Upload a PNG or JPEG of a QR code containing `https://example.com/`. Check that the decoded value is plain text and appears in the immediate result only.
+- Compare your scan history and dashboard with a separate account. When signed out, scan pages and history should redirect to login.
+
+Run the automated service checks with:
+
+    .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+
+These tests use actual image decoding and mocked VirusTotal HTTP calls. A live VirusTotal verification requires the optional key and your explicit consent.
+
+
+### Verified Phase 3 status
+
+- The trained model ran through the signed-in message form with legitimate and phishing-like examples.
+- Local tests covered PNG and JPEG decoding, invalid inputs, upload limits, and missing API keys.
+- Live PostgreSQL checks verified authenticated scan history, scan counts, CSRF, data minimization, and isolation using two temporary accounts. The accounts and test records were removed.
+- A signed-in live VirusTotal lookup for the existing public `https://python.org/` report returned HTTP 200 and persisted derived findings. New submissions, timeouts and rate limits were checked with mocked HTTP calls.
+- Gemini scam analysis, complaint generation, Cyber Damage Mapping and Adaptive Recovery remain pending.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for branches and pull requests.
