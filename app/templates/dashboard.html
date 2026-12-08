@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "cards.html" import feature_cards %}
+{% block content %}
+<h1>Dashboard</h1>
+<p class="lede">Welcome, {{ current_user.full_name }}.</p>
+<div class="card-grid dashboard-summary">
+  <section class="card" aria-labelledby="activity-title">
+    <h2 id="activity-title">Recent activity</h2>
+    {% if activity %}
+    <ul>
+      {% for timestamp, action, detail in activity %}
+        <li><strong>{{ action }}</strong> · {{ detail }} <time datetime="{{ timestamp.isoformat() }}">{{ timestamp.strftime('%d %b %Y') }}</time></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>No activity recorded yet.</p>
+    {% endif %}
+  </section>
+  <section class="card" aria-labelledby="incidents-title">
+    <h2 id="incidents-title">Incident history</h2>
+    {% if incidents %}
+    <ul>
+      {% for incident in incidents %}
+        <li>{{ incident.title }} · {{ incident.status|capitalize }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>No incidents recorded yet.</p>
+    {% endif %}
+  </section>
+  <section class="card" aria-labelledby="recovery-title">
+    <h2 id="recovery-title">Recovery progress</h2>
+    {% if total_tasks %}
+    <p id="progress-label">{{ completed_tasks }} of {{ total_tasks }} tasks completed</p>
+    <progress aria-labelledby="progress-label" value="{{ completed_tasks }}" max="{{ total_tasks }}"></progress>
+    {% else %}
+    <p>No recovery tasks assigned yet.</p>
+    {% endif %}
+  </section>
+</div>
+<section class="panel" aria-labelledby="scan-summary">
+  <h2 id="scan-summary">Scan overview</h2>
+  {% if scan_total %}
+    <p>{{ scan_total }} scan{{ '' if scan_total == 1 else 's' }} recorded.</p>
+    <ul>{% for verdict in ('low-risk', 'suspicious', 'high-risk', 'unknown') %}
+      <li>{{ verdict|replace('-', ' ')|capitalize }}: {{ scan_counts.get(verdict, 0) }}</li>
+    {% endfor %}</ul>
+  {% else %}
+    <p>No scans recorded yet.</p>
+  {% endif %}
+  <p><a href="{{ url_for('pages.scan_history') }}">View scan history</a></p>
+</section>
+{{ feature_cards(features) }}
+{% endblock %}

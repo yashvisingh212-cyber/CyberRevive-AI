@@ -1,0 +1,21 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<h1>Scan history</h1>
+<p class="lede">Your latest 30 scans. History contains scan types, timestamps, classifications, and derived evidence.</p>
+{% if scans %}
+<div class="card-grid">
+  {% for scan in scans %}
+  <article class="card">
+    <span class="status risk-{{ scan.verdict }}">{{ scan.verdict|replace('-', ' ')|capitalize }}</span>
+    <h3>{{ labels.get(scan.scan_type, 'Scan') }}</h3>
+    <time datetime="{{ scan.created_at.isoformat() }}">{{ scan.created_at.strftime('%d %b %Y %H:%M %Z') }}</time>
+    {% if scan.details and scan.details.evidence %}
+    <ul>{% for item in scan.details.evidence %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<p>No scans recorded yet.</p>
+{% endif %}
+{% endblock %}

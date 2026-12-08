@@ -1,0 +1,65 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<p class="eyebrow">CyberRevive AI workspace</p>
+<h1>{{ feature.title }}</h1>
+<p class="lede">{{ feature.description }}</p>
+<p class="muted"><a href="{{ url_for('pages.scan_history') }}">View my scan history</a></p>
+{% if error %}<p role="alert" class="form-error">{{ error }}</p>{% endif %}
+{% if result %}
+<section class="panel scan-result" aria-labelledby="result-title">
+  <span class="status risk-{{ result.risk }}">{{ result.risk|replace('-', ' ')|capitalize }}</span>
+  <h2 id="result-title">Scan result</h2>
+  {% if result.prediction %}
+  <p><strong>{{ result.prediction }}</strong>{% if result.confidence is not none %} · {{ "%.1f"|format(result.confidence * 100) }}% model confidence{% endif %}</p>
+  <p>The model was trained on English email. Its confidence reflects the model’s estimate and does not guarantee authenticity.</p>
+  {% endif %}
+  {% if result.reputation %}<p>{{ result.reputation }}</p>{% endif %}
+  {% if decoded is not none %}<h3>Decoded QR content</h3><pre class="decoded">{{ decoded }}</pre>{% endif %}
+  <h3>Evidence</h3>
+  {% if result.evidence %}<ul>{% for item in result.evidence %}<li>{{ item }}</li>{% endfor %}</ul>
+  {% else %}<p>No configured warning signs were found. A scan cannot guarantee safety.</p>{% endif %}
+  <h3>What to do next</h3><p>{{ result.advice }}</p>
+</section>
+{% endif %}
+{% if feature.slug == 'phishing' %}
+<section class="panel">
+  <h2>Check a message</h2>
+  <form method="post" data-scan-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <fieldset>
+      <label for="message">Email, SMS or message text</label>
+      <textarea id="message" name="message" rows="7" required minlength="10" maxlength="12000" autocomplete="off"></textarea>
+      <p class="muted">Remove personal information, passwords, and codes before pasting. Message text is processed locally and kept out of history.</p>
+      <button class="button" type="submit">Analyze message</button>
+      <span role="status" data-scan-status hidden>Analyzing…</span>
+    </fieldset>
+  </form>
+</section>
+{% else %}
+{% for mode, heading in [('url', 'Check a URL'), ('qr', 'Decode a QR image')] %}
+<section class="panel">
+  <h2>{{ heading }}</h2>
+  <form method="post"{% if mode == 'qr' %} enctype="multipart/form-data"{% endif %} data-scan-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="mode" value="{{ mode }}">
+    <fieldset>
+      {% if mode == 'url' %}
+      <label for="url">Suspicious URL</label>
+      <input id="url" name="url" type="text" inputmode="url" required maxlength="2048" autocomplete="off" placeholder="https://example.com/">
+      {% else %}
+      <label for="image">QR image (PNG or JPEG, up to 4 MB)</label>
+      <input id="image" name="image" type="file" accept="image/png,image/jpeg" required>
+      {% endif %}
+      <label class="scan-consent">
+        <input type="checkbox" name="consent" value="public">
+        <span>I confirm this {{ 'URL' if mode == 'url' else 'QR destination' }} is public and consent to VirusTotal checking or submitting an eligible domain root. It may become visible to the VirusTotal community.</span>
+      </label>
+      <p class="muted">Leave unchecked for local analysis. URLs with paths, subdomains, credentials, query strings or fragments stay local.</p>
+      <button class="button" type="submit">{{ 'Analyze URL' if mode == 'url' else 'Decode and analyze' }}</button>
+      <span role="status" data-scan-status hidden>Analyzing…</span>
+    </fieldset>
+  </form>
+</section>
+{% endfor %}
+{% endif %}
+{% endblock %}
