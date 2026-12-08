@@ -2,7 +2,7 @@
 
 Project goal: Generative AI-powered cyber fraud detection, damage mapping and adaptive recovery system.
 
-Phase 3 adds phishing detection, local URL checks, optional VirusTotal reputation, PNG/JPEG QR decoding, and private PostgreSQL scan history. The four advanced cybersecurity tools still display **Pending**. Registration, sign-in, sign-out, dashboard and profile continue to use PostgreSQL. You can browse the landing page without an account.
+Phase 3 adds phishing detection, local URL checks, optional VirusTotal reputation, PNG/JPEG QR decoding, and private PostgreSQL scan history. Phase 4 adds Gemini scam conversation analysis, local screenshot OCR, and complaint drafting and PDF export. Cyber Damage Mapping and Adaptive Recovery still display **Pending**. Registration, sign-in, sign-out, dashboard and profile continue to use PostgreSQL. You can browse the landing page without an account.
 
 ## Get the project from GitHub
 
@@ -54,7 +54,7 @@ SECRET_KEY=YOUR_GENERATED_KEY
 SESSION_COOKIE_SECURE=false
 ```
 
-Replace the placeholders. URL-encode reserved characters in the database password, for example `@` becomes `%40`. Use `SESSION_COOKIE_SECURE=false` for local HTTP and `true` when serving over HTTPS. Keep your private `.env` out of Git. A VirusTotal key is optional. Gemini is reserved for a later phase.
+Replace the placeholders. URL-encode reserved characters in the database password, for example `@` becomes `%40`. Use `SESSION_COOKIE_SECURE=false` for local HTTP and `true` when serving over HTTPS. Keep your private `.env` out of Git. A VirusTotal key is optional. Phase 4 Gemini analysis and drafting require a Gemini key. Screenshot OCR requires the local Tesseract executable.
 
 ```powershell
 .\.venv\Scripts\python.exe -m flask --app app db upgrade
@@ -71,11 +71,15 @@ The first command applies the versioned schema to PostgreSQL. The second starts 
 | `SECRET_KEY` | Required. Generate it locally using the command above. Flask uses it to sign session cookies. |
 | `SESSION_COOKIE_SECURE` | Use `false` for local HTTP and `true` under HTTPS. |
 | `VIRUSTOTAL_API_KEY` | Optional. Leave empty for local URL and QR checks. |
-| `GEMINI_API_KEY`, `TESSERACT_CMD` | Reserved for later phases. |
+| `GEMINI_API_KEY` | Required for sending a consented analysis or complaint drafting request to Gemini. |
+| `GEMINI_MODEL` | Optional model override. Defaults to `gemini-3.5-flash-lite`. |
+| `TESSERACT_CMD` | Full path to the installed Tesseract executable if it is outside PATH. |
+| `TESSERACT_LANG` | OCR language data installed on your machine, default `eng`. Use `eng+hin` if both data sets are installed. |
+| `COMPLAINT_FONT_PATH` | Optional path to a local TrueType font for PDF characters outside the default font. |
 
 ### What the dependencies do
 
-Flask and Jinja serve the site. SQLAlchemy and psycopg connect to PostgreSQL, and Flask-Migrate applies Alembic revisions. Flask-Login, Flask-WTF, and Werkzeug handle sessions, CSRF, and password hashing. Scikit-learn and Joblib train and load the classifier. OpenCV and Pillow process images. Requests calls VirusTotal, while idna and tldextract help validate URLs locally. Install these through `requirements.txt`.
+Flask and Jinja serve the site. SQLAlchemy and psycopg connect to PostgreSQL, and Flask-Migrate applies Alembic revisions. Flask-Login, Flask-WTF, and Werkzeug handle sessions, CSRF, and password hashing. Scikit-learn and Joblib train and load the classifier. OpenCV and Pillow process images. Requests calls VirusTotal, while idna and tldextract help validate URLs locally. The official Google GenAI SDK and Pydantic handle structured Gemini responses. ReportLab builds complaint PDFs. Install these through `requirements.txt`. Tesseract is a separate local executable.
 
 ## Project files
 
@@ -86,10 +90,13 @@ Flask and Jinja serve the site. SQLAlchemy and psycopg connect to PostgreSQL, an
 | `app/models.py` | Defines users, incidents, scans, complaints, assets, asset relationships, and recovery tasks. Each incident belongs to one user and its records inherit that ownership. |
 | `app/forms.py` | Validates account inputs, normalizes email, and checks password strength and confirmation. |
 | `app/routes.py` | Handles account actions, protected pages, and dashboard queries scoped to the signed-in user. |
-| `app/features.py` | Defines the six planned tools and their preview fields. |
+| `app/features.py` | Defines the six tool cards and their availability. |
+| `app/evidence.py` | Handles authenticated analysis, complaint history, editing and PDF downloads. |
+| `app/genai_analysis.py` | Masks evidence, integrates the Google GenAI SDK and validates the generated output. |
+| `app/screenshot_ocr.py`, `app/complaint_pdf.py` | Validate OCR inputs, invoke local Tesseract, and render complaint drafts to PDF. |
 | `app/templates/` | Holds the shared layout, account and profile pages, dashboard, tool previews, and error pages. |
 | `app/static/` | Contains the dark navy and cyan theme and responsive navigation script. |
-| `migrations/` | Contains Alembic settings and the initial database schema revision. |
+| `migrations/` | Contains the original database schema and the Phase 4 scam analysis revision. |
 | `requirements.txt` | Lists the Python packages used by the app. |
 | `.gitignore` and `.env.example` | Exclude private local files from Git and list the app’s environment settings. |
 | `PROJECT_PLAN.md` | Outlines later implementation phases and acceptance checks. |
@@ -164,6 +171,52 @@ These tests use actual image decoding and mocked VirusTotal HTTP calls. A live V
 - Local tests covered PNG and JPEG decoding, invalid inputs, upload limits, and missing API keys.
 - Live PostgreSQL checks verified authenticated scan history, scan counts, CSRF, data minimization, and isolation using two temporary accounts. The accounts and test records were removed.
 - A signed-in live VirusTotal lookup for the existing public `https://python.org/` report returned HTTP 200 and persisted derived findings. New submissions, timeouts and rate limits were checked with mocked HTTP calls.
-- Gemini scam analysis, complaint generation, Cyber Damage Mapping and Adaptive Recovery remain pending.
+- Cyber Damage Mapping and Adaptive Recovery remain pending.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for branches and pull requests.
+
+## Phase 4 evidence and complaint setup
+
+### Get a Gemini API key
+
+1. Sign in to the [Google AI Studio API Keys page](https://aistudio.google.com/api-keys) with your Google account and accept the terms if prompted.
+2. Click **Create API key**, select a Google Cloud project (or create one if offered), and copy the new key. If your existing project is absent, open **Dashboard**, then **Projects**, and use **Import projects**. Project access and billing or quota limits depend on your account. [Google API key guide](https://ai.google.dev/gemini-api/docs/api-key)
+3. Open your existing local **.env** in VS Code and add or update `GEMINI_API_KEY=your_key_here`. Replace the placeholder locally and leave your PostgreSQL, Flask, and VirusTotal settings as they are. Restart Flask.
+4. If Gemini says the model is unavailable, open the [Gemini model catalog](https://ai.google.dev/gemini-api/docs/models), choose a model available to your key that supports structured output, set `GEMINI_MODEL` in **.env**, and restart Flask.
+
+### Install Tesseract on Windows
+
+1. Open the [Tesseract installation guide](https://github.com/tesseract-ocr/tessdoc/blob/main/Installation.md) and follow its **UB Mannheim** link in the Windows section. Download the Windows **64-bit** installer. [UB Mannheim Windows builds](https://github.com/UB-Mannheim/tesseract/wiki)
+2. Run the installer and keep **English** language data selected. Also select Hindi data if you need Hindi screenshots. Note the installation directory.
+3. In the VS Code PowerShell terminal, verify the executable and its language data. Adjust the path if you installed it elsewhere.
+
+       & 'C:\Program Files\Tesseract-OCR\tesseract.exe' --version
+       & 'C:\Program Files\Tesseract-OCR\tesseract.exe' --list-langs
+
+4. Add these lines to **.env** and restart Flask. Change the path if your install directory is different.
+
+       TESSERACT_CMD="C:/Program Files/Tesseract-OCR/tesseract.exe"
+       TESSERACT_LANG=eng
+
+   Set `TESSERACT_LANG=eng+hin` only if both `eng` and `hin` appeared in the language list. Pasting conversation text works without Tesseract.
+
+### Run and verify the Phase 4 tools
+
+Install updated requirements, apply the new migration, and start the app from the project folder:
+
+    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+    .\.venv\Scripts\python.exe -m flask --app app db upgrade
+    .\.venv\Scripts\python.exe -m flask --app app run --host 127.0.0.1
+
+- Sign in and open **Scam Conversation Analysis**. Paste a synthetic WhatsApp, SMS, or email conversation, or select up to three PNG/JPEG screenshots (3 MB each) and click **Extract text locally**. Correct the editable OCR text, remove any private details, check consent, then click **Analyze conversation**. Redacted text goes to Gemini. Screenshot bytes and the full transcript are not saved in analysis history. Review the highlighted statements and safety actions.
+- To create a complaint, click **Use quotes in complaint** on a prior result or open **Complaint Report** directly. Describe the incident in your own words. Leave the date, financial loss, or evidence blank if unknown. The app submits the redacted fields with consent, uses Gemini to choose the outline, and fills the draft locally from the supplied facts. It never submits the complaint on your behalf.
+- Review the draft, edit it, click **Save edits**, and download the saved PDF. Keep original evidence for reporting. The default PDF font is intended for Latin-script drafts. For other scripts, set `COMPLAINT_FONT_PATH` to a trusted local TrueType font that covers the text and verify the exported PDF, including shaping where applicable.
+- File a complaint through India's [National Cyber Crime Reporting Portal](https://cybercrime.gov.in/). For cyber financial fraud in India, call **1930**. [Official helpline information](https://cybercrime.gov.in/Webform/Crime_NodalGrivanceList.aspx)
+
+### Verified Phase 4 status
+
+All 16 automated service tests passed. The PostgreSQL migration `0002_scam_analysis` applied successfully and the schema check passed.
+
+Live tests used synthetic evidence. Gemini analyzed a pasted conversation and returned a high-risk assessment with three verified quotes. Tesseract extracted a PNG and JPEG into the editable review field, and live Gemini analysis of the reviewed text produced two verified quotes. A live Gemini complaint outline used the supplied date, loss, and evidence. Complaint edits persisted and ReportLab returned a downloadable PDF. Both analyses and the complaint were scoped to their owner in PostgreSQL. The second account could neither view nor modify the records. Temporary test accounts and data were removed.
+
+Automated service tests use mocked Gemini and Tesseract calls where appropriate. To repeat a live test, follow the local setup above and use only synthetic evidence.

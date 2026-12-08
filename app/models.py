@@ -88,3 +88,16 @@ class RecoveryTask(IncidentRecord, db.Model):
     title = db.Column(db.String(160), nullable=False)
     guidance = db.Column(db.Text)
     completed_at = db.Column(db.DateTime(timezone=True))
+
+
+class ScamAnalysis(IncidentRecord, db.Model):
+    __tablename__ = "scam_analyses"
+    __table_args__ = (
+        db.CheckConstraint("threat IN ('low-risk', 'suspicious', 'high-risk', 'unknown')",
+                           name="valid_threat"),
+    )
+
+    threat = db.Column(db.String(20), nullable=False)
+    summary = db.Column(db.Text, nullable=False)
+    findings = db.Column(JSONB, nullable=False)
+    actions = db.Column(JSONB, nullable=False)

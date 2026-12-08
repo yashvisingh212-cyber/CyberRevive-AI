@@ -3,6 +3,7 @@ from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from .evidence import render_analysis, render_complaint
 from .extensions import db
 from .features import FEATURES, FEATURES_BY_SLUG
 from .forms import LoginForm, RegistrationForm
@@ -134,6 +135,10 @@ def feature(slug):
     selected = FEATURES_BY_SLUG.get(slug)
     if selected is None:
         abort(404)
+    if slug == "scam-analysis":
+        return render_analysis(selected)
+    if slug == "complaint":
+        return render_complaint(selected)
     if selected.enabled:
         return render_scan(selected)
     if request.method == "POST":

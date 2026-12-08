@@ -7,6 +7,7 @@ from flask_wtf.csrf import CSRFError
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError, SQLAlchemyError
 
+from .evidence import evidence_pages
 from .extensions import csrf, db, login_manager, migrate
 from .models import User
 from .routes import pages
@@ -42,12 +43,23 @@ def create_app(config=None):
     migrate.init_app(app, db)
     login_manager.init_app(app)
     @app.before_request
-    def allow_qr_upload():
-        if request.method == "POST" and request.endpoint == "pages.feature" and request.view_args["slug"] == "url-qr":
-            request.max_content_length = 4 * 1024 * 1024 + 64 * 1024
+    def set_evidence_upload_limits():
+        if request.method != "POST":
+            return
+        if request.endpoint == "pages.feature":
+            slug = request.view_args["slug"]
+            if slug == "url-qr":
+                request.max_content_length = 4 * 1024 * 1024 + 64 * 1024
+            elif slug == "scam-analysis":
+                request.max_content_length = 9 * 1024 * 1024 + 256 * 1024
+            elif slug == "complaint":
+                request.max_content_length = 256 * 1024
+        elif request.endpoint == "evidence.complaint_detail":
+            request.max_content_length = 256 * 1024
 
     csrf.init_app(app)
     app.register_blueprint(pages)
+    app.register_blueprint(evidence_pages)
 
     @app.after_request
     def prevent_sensitive_caching(response):
@@ -62,7 +74,7 @@ def create_app(config=None):
     @app.errorhandler(413)
     def body_too_large(error):
         return render_template("error.html", title="Input too large",
-                               message="Use a shorter message or a QR image that is 4 MB or smaller."), 413
+                               message="Shorten the text or reduce the image size. QR images may be up to 4 MB. Screenshots may be up to 3 MB each."), 413
 
     @app.errorhandler(CSRFError)
     def invalid_csrf(error):
