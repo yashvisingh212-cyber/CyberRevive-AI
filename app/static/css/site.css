@@ -121,3 +121,7 @@ fieldset .button { margin-top: 1rem; }
 .status.risk-high-risk { color: #ffb5af; border-color: #95504c; }
 .status.risk-unknown { color: var(--muted); border-color: var(--line); }
 [data-scan-status] { margin-left: .6rem; color: var(--muted); }
+
+.finding { margin-top: .85rem; padding: .8rem; border-left: 2px solid var(--cyan); background: var(--bg); overflow-wrap: anywhere; }
+.finding blockquote { margin: 0; white-space: pre-wrap; }
+.finding mark { background: #332f24; color: #ffe4ab; padding: .08rem .2rem; }

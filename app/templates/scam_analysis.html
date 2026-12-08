@@ -1,0 +1,59 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<p class="eyebrow">CyberRevive AI workspace</p>
+<h1>{{ title }}</h1>
+<p class="lede">Review a WhatsApp conversation, SMS, or email for suspicious statements and manipulation tactics.</p>
+{% if issue %}<p class="form-error" role="alert">{{ issue }}</p>{% endif %}
+{% if result %}
+<section class="panel scan-result" aria-labelledby="assessment-title">
+  <span class="status risk-{{ result.threat }}">{{ result.threat|replace('-', ' ')|capitalize }}</span>
+  <h2 id="assessment-title">Conversation assessment</h2>
+  <p>{{ result.summary }}</p>
+  <h3>Suspicious statements</h3>
+  {% for finding in result.findings %}
+  <article class="finding">
+    <blockquote><mark>{{ finding.quote }}</mark></blockquote>
+    <p><strong>{{ finding.tactic }}</strong> · {{ finding.explanation }}</p>
+  </article>
+  {% else %}
+  <p>No exact suspicious quote was verified. The assessment does not establish that a conversation is safe.</p>
+  {% endfor %}
+  {% if result.actions %}
+  <h3>Recommended actions</h3>
+  <ul>{% for action in result.actions %}<li>{{ action }}</li>{% endfor %}</ul>
+  {% endif %}
+  <p class="muted">Verify the assessment before relying on it. AI may miss clues or misinterpret the conversation.</p>
+  <div class="actions">
+    <a class="button" href="{{ url_for('pages.feature', slug='complaint', analysis=result.id) }}">Use quotes in complaint</a>
+    <a class="button secondary" href="{{ url_for('pages.feature', slug='scam-analysis') }}">Start a new analysis</a>
+  </div>
+</section>
+{% else %}
+<section class="panel">
+  <h2>Conversation and screenshots</h2>
+  <form method="post" enctype="multipart/form-data" data-evidence-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <fieldset>
+      <label for="screenshots">Screenshots · up to three PNG or JPEG files, 3 MB each</label>
+      <input id="screenshots" name="screenshots" type="file" accept="image/png,image/jpeg" multiple>
+      <button class="button secondary" type="submit" name="mode" value="extract">Extract text locally</button>
+      <label for="conversation">Conversation text · paste or review extracted text</label>
+      <textarea id="conversation" name="conversation" rows="10" maxlength="20000" autocomplete="off">{{ conversation }}</textarea>
+      <p>Check OCR spelling and screenshot order. Remove sensitive details before submitting. The app masks common credential and banking patterns, but masking may miss unusual formats.</p>
+      <label class="scan-consent">
+        <input type="checkbox" name="consent" value="gemini">
+        <span>I consent to sending the reviewed, redacted text to Google Gemini. Screenshots stay local. The saved assessment includes redacted quotes and findings.</span>
+      </label>
+      <button class="button" type="submit" name="mode" value="analyze">Analyze conversation</button>
+      <span role="status" data-scan-status hidden>Processing…</span>
+    </fieldset>
+  </form>
+</section>
+{% endif %}
+<section class="panel" aria-labelledby="analysis-history">
+  <h2 id="analysis-history">Recent analyses</h2>
+  {% if history %}
+  <ul>{% for item in history %}<li><a href="{{ url_for('evidence.analysis_detail', record_id=item.id) }}">{{ item.threat|replace('-', ' ')|capitalize }} · {{ item.created_at.strftime('%d %b %Y %H:%M') }}</a></li>{% endfor %}</ul>
+  {% else %}<p>No analyses saved yet.</p>{% endif %}
+</section>
+{% endblock %}

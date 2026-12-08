@@ -1,8 +1,8 @@
-﻿# Contributing to CyberRevive AI
+# Contributing to CyberRevive AI
 
 ## First-time setup
 
-Accept the invitation to the private **CyberRevive-AI** repository. Clone it and follow README.md to configure your own PostgreSQL database, local .env, virtual environment, and model. Everyone should use their own credentials and training artifacts.
+Accept the invitation to the private **CyberRevive-AI** repository. Clone it and follow README.md to configure your own PostgreSQL database, local .env, virtual environment, and model. Everyone should use their own credentials and training artifacts. For Phase 4 work, install the updated dependencies, run `flask --app app db upgrade` from the virtual environment, and follow the README to set up a local Gemini key and Windows Tesseract.
 
 ## Make a change
 
@@ -37,4 +37,4 @@ Accept the invitation to the private **CyberRevive-AI** repository. Clone it and
 - Commit source, tests, migrations, templates, and documentation. The repository excludes local settings, keys, database backups, uploads, scan reports, datasets, and serialized models.
 - If a credential reaches GitHub, revoke or rotate it and notify the repository owner. Deleting it in a later commit leaves earlier Git history intact.
 - Before opening a PR, run the service test command in the README. Also verify the relevant workflow against a local PostgreSQL database when your change affects persistence. Live VirusTotal checks require a local key and consent for a public URL.
-- Keep Phase 4 and later features pending until the team agrees to start them. See PROJECT_PLAN.md for scope.
+- Phase 4 is complete. For changes to its workflows, verify local OCR, Gemini consent and redaction, private histories, and PDF export with synthetic inputs. Keep Phase 5 and later pending until the team agrees to start them. See PROJECT_PLAN.md for scope.

@@ -9,7 +9,7 @@ CyberRevive AI is a college project for cyber fraud detection and adaptive recov
 | 1 | Flask foundation and interface previews | All pages render locally. Account and evidence inputs are disabled, and planned features are marked Pending. |
 | 2 | PostgreSQL and Flask authentication | Apply the initial migration, register, sign in, view your profile and private dashboard, and sign out. Verify duplicates, CSRF, and per-user incident ownership. |
 | 3 | Phishing and URL/QR detection | Train a TF-IDF and Logistic Regression model on MeAJOR with source holdout and duplicate filtering. Decode QR images locally. Gate VirusTotal queries and submissions on public-root checks and explicit consent. Persist derived findings per user and show actual scan counts. |
-| 4 | Evidence analysis and complaint reports | Use Tesseract for screenshot text extraction and Gemini for structured analysis and draft generation. Review and edit the draft before ReportLab exports a PDF. |
+| 4 | Evidence analysis and complaint reports | Completed. Live Gemini analysis passed for pasted and Tesseract-extracted text, and live complaint outlining passed. Verified editable drafts, PDF export, and PostgreSQL ownership. See the README for local Gemini and OCR setup. |
 | 5 | Cyber Damage Mapping | Build a Cytoscape.js graph of accounts, devices, and relationships. Clicking an asset shows its evidence and impact state. Keep confirmed and inferred relationships distinguishable. |
 | 6 | Adaptive Recovery Engine | Generate an ordered checklist from incident context and affected assets. Recompute priorities after tasks are completed or new evidence arrives. Verify that completed actions persist and each recommendation has a reason. |
 

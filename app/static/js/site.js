@@ -38,3 +38,17 @@ for (const form of document.querySelectorAll("[data-scan-form]")) {
     status.hidden = true;
   });
 }
+
+for (const form of document.querySelectorAll("[data-evidence-form]")) {
+  const status = form.querySelector("[data-scan-status]");
+  const buttons = form.querySelectorAll('button[type="submit"]');
+  form.addEventListener("submit", () => {
+    status.hidden = false;
+    // Keep the clicked button's name/value in the submitted form.
+    window.setTimeout(() => buttons.forEach(button => { button.disabled = true; }), 0);
+  });
+  window.addEventListener("pageshow", () => {
+    status.hidden = true;
+    buttons.forEach(button => { button.disabled = false; });
+  });
+}
