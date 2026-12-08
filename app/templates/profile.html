@@ -1,0 +1,14 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<h1>Profile</h1>
+<section class="panel" aria-label="Account details">
+  <dl>
+    <dt>Full name</dt>
+    <dd>{{ current_user.full_name }}</dd>
+    <dt>Email address</dt>
+    <dd>{{ current_user.email }}</dd>
+    <dt>Member since</dt>
+    <dd>{{ current_user.created_at.strftime('%d %b %Y') }}</dd>
+  </dl>
+</section>
+{% endblock %}

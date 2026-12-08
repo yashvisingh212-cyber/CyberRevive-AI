@@ -1,0 +1,11 @@
+{% macro feature_cards(features) %}
+<div class="card-grid">
+{% for item in features %}
+  <a class="card {{ 'innovation' if item.innovation }}" href="{{ url_for('pages.feature', slug=item.slug) }}">
+    <div class="card-top"><span class="status{{ " risk-low-risk" if item.enabled }}">{{ "Available" if item.enabled else "Pending" }}</span>{% if item.innovation %}<span class="innovation-label">Proposed innovation</span>{% endif %}</div>
+    <h3>{{ item.title }}</h3>
+    <p>{{ item.description }}</p>
+  </a>
+{% endfor %}
+</div>
+{% endmacro %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "cards.html" import feature_cards %}
+{% block content %}
+<section class="wrap hero">
+  <div>
+    <p class="eyebrow"><span></span>CyberRevive AI — Intelligent Cyber Fraud Detection and Adaptive Recovery System</p>
+    <h1>Spot cyber fraud.<br><em>Know what to do next.</em></h1>
+    <p class="lede">A single workspace for investigating suspicious activity, tracing potentially affected accounts, and planning your recovery.</p>
+    <div class="actions">
+      <a class="button" href="{{ url_for('pages.dashboard') }}">Explore dashboard</a>
+      <a class="button secondary" href="#features">View features</a>
+    </div>
+    <p class="phase-note">Phishing, URL and QR scanning available · Advanced analysis and recovery tools pending</p>
+  </div>
+  <div class="radar" aria-hidden="true">
+    <div class="radar-grid"></div>
+    <div class="ring ring-outer"></div><div class="ring ring-mid"></div><div class="ring ring-inner"></div>
+    <span class="point p-one"></span><span class="point p-two"></span><span class="point p-three"></span>
+    <div class="radar-core"><span class="brand-mark"></span></div>
+  </div>
+</section>
+<section id="features" class="wrap section">
+  <p class="eyebrow">The workspace</p>
+  <h2>From detection to recovery</h2>
+  {{ feature_cards(features) }}
+</section>
+{% endblock %}

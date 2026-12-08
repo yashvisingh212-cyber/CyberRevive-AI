@@ -1,0 +1,29 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<section class="panel account" aria-labelledby="account-title">
+  <h1 id="account-title">{{ title }}</h1>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    <fieldset>
+      {% for field in form if field.name != 'csrf_token' %}
+        {{ field.label }}
+        {% if field.name == 'email' %}
+          {{ field(autocomplete="email", maxlength=254) }}
+        {% elif field.name == 'full_name' %}
+          {{ field(autocomplete="name", maxlength=120) }}
+        {% elif registering %}
+          {{ field(autocomplete="new-password", aria_describedby="password-hint" if field.name == "password" else false) }}
+          {% if field.name == 'password' %}
+            <small id="password-hint" class="muted">Use 15–128 characters. A passphrase with several words works well.</small>
+          {% endif %}
+        {% else %}
+          {{ field(autocomplete="current-password") }}
+        {% endif %}
+        {% for error in field.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+      {% endfor %}
+      <button class="button" type="submit">{{ title }}</button>
+    </fieldset>
+  </form>
+  <p>{% if registering %}<a href="{{ url_for('pages.login') }}">Back to sign in</a>{% else %}<a href="{{ url_for('pages.register') }}">Create an account</a>{% endif %}</p>
+</section>
+{% endblock %}
