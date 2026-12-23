@@ -1,0 +1,37 @@
+.recovery { min-width: 0; overflow-wrap: anywhere; }
+.recovery .panel { max-width: none; padding: clamp(1rem, 2.3vw, 1.55rem); margin: 1rem 0; }
+.recovery h1 { font-size: clamp(2rem, 4vw, 3.15rem); }
+.recovery h2 { font-size: clamp(1.25rem, 2.4vw, 1.65rem); margin: .55rem 0; }
+.recovery h3 { margin: 1rem 0 .35rem; }
+.recovery .eyebrow { margin: 1rem 0 .65rem; color: var(--cyan); }
+.recovery .panel p { margin: .55rem 0; }
+.recovery button, .recovery summary { cursor: pointer; }
+.rec-line, .plan-link, .filters { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.rec-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; align-items: start; }
+.rec-grid .panel { margin-bottom: 0; }
+.recovery .focus, .plan-link:hover { background: linear-gradient(120deg,#123955,#101b30); border-color: #36839e; }
+.recovery .alert { margin-top: 1.25rem; background: #351d30; border: 1px solid #97415a; border-radius: .85rem; padding: 1rem; }
+.alert strong, .Critical { color: #ff94a9; }
+.High, .recovery .review { color: #ffb883; }
+.Medium { color: #ffdc75; }
+.Low, .done strong { color: #65e5b0; }
+.priority, .asset { display: inline-block; background: var(--bg); border-radius: .45rem; padding: .22rem .55rem; font-size: .91rem; font-weight: 650; }
+.asset { margin: .2rem .3rem 0 0; }
+.percent { color: var(--cyan); font-size: 1.6rem; }
+.recovery progress { width: 100%; accent-color: var(--cyan); }
+.recovery select { width: 100%; min-width: 0; padding: .68rem; background: var(--bg); color: var(--text); border: 1px solid #425d82; border-radius: .5rem; font: inherit; }
+.recovery #generate select { margin: .55rem 0; }
+.recovery .filters { align-items: end; }
+.filters label, .task select { flex: 1 1 150px; min-width: 0; }
+.recovery .task { border-left: 4px solid #497699; scroll-margin-top: 1rem; }
+.recovery .task[data-priority="Critical"] { border-left-color: #ff94a9; }
+.recovery .task.done { border-left-color: #65e5b0; background: #102934; }
+.recovery .task:target { outline: 2px solid var(--cyan); }
+.recovery details, .event { border-top: 1px solid var(--line); padding: .9rem 0; margin-top: .9rem; }
+.recovery summary, .event small { color: var(--cyan); }
+.recovery #checklist { margin: 2rem 0 1rem; }
+.rec-key { color: var(--muted); font-size: .93rem; }
+@media (max-width: 940px) {
+  .rec-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .recovery .task form > * { width: 100%; }
+}

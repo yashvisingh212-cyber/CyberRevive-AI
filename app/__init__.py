@@ -11,6 +11,7 @@ from .damage_pages import maps
 from .evidence import evidence_pages
 from .extensions import csrf, db, login_manager, migrate
 from .models import User
+from .recovery_pages import recovery
 from .routes import pages
 
 
@@ -62,6 +63,7 @@ def create_app(config=None):
     app.register_blueprint(pages)
     app.register_blueprint(evidence_pages)
     app.register_blueprint(maps)
+    app.register_blueprint(recovery)
 
     @app.after_request
     def prevent_sensitive_caching(response):

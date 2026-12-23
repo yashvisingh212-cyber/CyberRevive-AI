@@ -108,3 +108,30 @@ class DamageAssessment(IncidentRecord, db.Model):
     __tablename__ = "damage_assessments"
 
     snapshot = db.Column(JSONB, nullable=False)
+
+
+class RecoveryPlan(IncidentRecord, db.Model):
+    __tablename__ = "recovery_plans"
+    __table_args__ = (db.UniqueConstraint("incident_id"),)
+
+
+class RecoveryVersion(db.Model):
+    __tablename__ = "recovery_versions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    plan_id = db.Column(db.ForeignKey("recovery_plans.id", ondelete="CASCADE"), nullable=False, index=True)
+    assessment_id = db.Column(db.ForeignKey("damage_assessments.id", ondelete="CASCADE"),
+                              nullable=False, unique=True)
+    tasks = db.Column(JSONB, nullable=False)
+    assistance = db.Column(JSONB, nullable=False)
+    revision = db.Column(db.Integer, nullable=False, default=1)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, server_default=db.func.now())
+
+
+class RecoveryEvent(db.Model):
+    __tablename__ = "recovery_events"
+
+    id = db.Column(db.Integer, primary_key=True)
+    version_id = db.Column(db.ForeignKey("recovery_versions.id", ondelete="CASCADE"), nullable=False, index=True)
+    changes = db.Column(JSONB, nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, server_default=db.func.now())

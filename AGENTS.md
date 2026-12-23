@@ -1,6 +1,6 @@
 # CyberRevive AI agent guide
 
-CyberRevive AI is a local-first Flask application for cyber fraud detection and adaptive recovery. Read README.md for setup and PROJECT_PLAN.md for scope. Phase 4 setup requires migration `0002_scam_analysis`, a local Gemini key for analysis and drafting, and a local Tesseract executable for screenshot OCR. Phase 5 adds migration `0003_damage_maps`. Phases 1–5 are implemented. Phase 6 remains pending.
+CyberRevive AI is a local-first Flask application for cyber fraud detection and adaptive recovery. Read README.md for setup and PROJECT_PLAN.md for scope. Phase 4 setup requires migration `0002_scam_analysis`, a local Gemini key for analysis and drafting, and a local Tesseract executable for screenshot OCR. Phase 5 adds migration `0003_damage_maps`. Phase 6 adds `0004_adaptive_recovery`. All six phases are implemented locally.
 
 ## Architecture
 
@@ -14,7 +14,9 @@ CyberRevive AI is a local-first Flask application for cyber fraud detection and 
 ## Scope and invariants
 
 - Phase 1 includes the branded responsive UI and six feature entry points. Phase 2 includes real PostgreSQL authentication, profile, logout, and private dashboard. Phase 3 includes phishing, URL, and QR scans, private history, and real dashboard counts.
-- Phase 4 adds screenshot and conversation analysis and editable complaint drafts with PDF downloads. Phase 5 uses app/damage_pages.py for owner-scoped sources and append-only revisions, app/damage.py for local rules and structured Gemini selection, and locally bundled Cytoscape.js. Keep Adaptive Recovery pending.
+- Phase 4 adds screenshot and conversation analysis and editable complaint drafts with PDF downloads. Phase 5 uses app/damage_pages.py for owner-scoped sources and append-only revisions, app/damage.py for local rules and structured Gemini selection, and locally bundled Cytoscape.js.
+- Phase 6 uses app/recovery.py for the action library, validation, priorities, prerequisites, progress and constrained assistance. app/recovery_pages.py owns transactions, versions and events. Preserve stable task keys and v1 snapshot compatibility. The current plan follows the highest assessment ID. Keep map and plan updates atomic under the incident lock. Reject stale submissions and historical edits. Validate both sides of each assessment-to-plan join.
+- Keep reporting immediately accessible. Critical tasks cannot depend on other actions. Only Completed unlocks prerequisites. Exclude Not applicable from progress while retaining unresolved critical warnings. Never infer actual recovery from progress. Automatic adaptations and status changes must stay local. Preserve the separate consent gate for optional explanations.
 - Preserve the README snapshot contract. Store only derived topics, categorical responses and owner-checked references. Send Gemini only approved labels and supported choices with fresh consent. Validate graph endpoints and question keys. Scan verdicts alone cannot confirm damage. Keep possible and reported paths distinct.
 - Scope all private queries to the signed-in user through incident ownership. Preserve authenticated routes, CSRF for mutations, password hashing, and no-store headers for private responses.
 - Treat messages, links and files as untrusted. Never navigate to inspected URLs. Keep VirusTotal calls restricted to consented public roots and retain only derived findings in scan history.
@@ -27,4 +29,6 @@ Use the project virtual environment (verified on Python 3.14.2 for Windows). The
 
     .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 
-For changes involving users or persistence, also verify with your local PostgreSQL instance and temporary test accounts. Set RUN_DAMAGE_DB=1 for all 34 tests including three PostgreSQL checks. Distinguish live service calls from mocked VirusTotal, Gemini and OCR tests. Phase 5 also passed separate synthetic Gemini and Edge checks. Review CONTRIBUTING.md before opening a pull request.
+For changes involving users or persistence, also verify with your local PostgreSQL instance and temporary test accounts. Set RUN_DAMAGE_DB=1 for all 65 tests including 13 PostgreSQL checks. Distinguish live service calls from mocked VirusTotal, Gemini and OCR tests. Phase 6 also passed separate synthetic Gemini and Edge checks. Review CONTRIBUTING.md before opening a pull request.
+
+Run the whole application at migration head `0004_adaptive_recovery`. Both the dashboard and map pages query the recovery tables. Keep synthetic verification separate from stored user incidents and remove only the temporary accounts created for the check. For a live integration failure, record the sanitized failure category and verify the affected workflow again before publishing. Do not treat a local fallback as a successful external response.
