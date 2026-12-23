@@ -101,3 +101,10 @@ class ScamAnalysis(IncidentRecord, db.Model):
     summary = db.Column(db.Text, nullable=False)
     findings = db.Column(JSONB, nullable=False)
     actions = db.Column(JSONB, nullable=False)
+
+
+class DamageAssessment(IncidentRecord, db.Model):
+    """One immutable version, including its evidence, answers and graph."""
+    __tablename__ = "damage_assessments"
+
+    snapshot = db.Column(JSONB, nullable=False)

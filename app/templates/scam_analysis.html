@@ -25,6 +25,7 @@
   <p class="muted">Verify the assessment before relying on it. AI may miss clues or misinterpret the conversation.</p>
   <div class="actions">
     <a class="button" href="{{ url_for('pages.feature', slug='complaint', analysis=result.id) }}">Use quotes in complaint</a>
+    <a class="button secondary" href="{{ url_for('pages.feature', slug='damage-map', source='conversation-' ~ result.id) }}">Map possible damage</a>
     <a class="button secondary" href="{{ url_for('pages.feature', slug='scam-analysis') }}">Start a new analysis</a>
   </div>
 </section>
