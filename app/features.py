@@ -35,8 +35,8 @@ FEATURES = (
             (), innovation=True, enabled=True),
     Feature("recovery", "Adaptive Recovery Engine",
             "Follow a recovery plan that adapts as you complete actions.",
-            "Recovery priorities will update based on confirmed actions, dependencies, and unresolved risks.",
-            (("Incident context", "textarea"),), True),
+            "Review priorities, dependencies and unresolved risks.",
+            (), innovation=True, enabled=True),
 )
 
 FEATURES_BY_SLUG = {feature.slug: feature for feature in FEATURES}

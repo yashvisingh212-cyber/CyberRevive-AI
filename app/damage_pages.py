@@ -5,7 +5,8 @@ from pydantic import ValidationError
 from .damage import ACCOUNTS, COLORS, QUESTIONS, Context, Source, assess, topics_for
 from .extensions import db
 from .features import FEATURES, FEATURES_BY_SLUG
-from .models import DamageAssessment, Incident, ScamAnalysis, ScanResult
+from .models import DamageAssessment, Incident, RecoveryVersion, ScamAnalysis, ScanResult
+from .recovery_pages import adapt_after_save, versions
 
 maps = Blueprint("maps", __name__, url_prefix="/damage-maps")
 
@@ -109,6 +110,8 @@ def render_damage(row=None):
             db.session.add(saved)
             db.session.flush()
             key = saved.id
+            if row:
+                adapt_after_save(saved)
             db.session.commit()
             return redirect(url_for("maps.revision", key=key))
     history = db.session.execute(owned(DamageAssessment).with_only_columns(
@@ -116,7 +119,8 @@ def render_damage(row=None):
         DamageAssessment.snapshot["category"].astext.label("category"),
         DamageAssessment.snapshot["risk"].astext.label("risk")
     ).order_by(DamageAssessment.id.desc())).all()
-    return render_template("damage.html", title=feature.title, workspace=True, feature=feature,
+    plan = db.session.scalar(versions().where(RecoveryVersion.assessment_id == row.id)) if row else None
+    return render_template("damage.html", title=feature.title, workspace=True, feature=feature, plan=plan,
                            features=FEATURES, row=row, data=data, history=history, sources=choices,
                            selected=selected, dates=dates, answers=answers, account=account, accounts=ACCOUNTS,
                            questions=QUESTIONS, colors=COLORS, error=error), 422 if error else 200

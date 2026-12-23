@@ -2,7 +2,13 @@
 
 Project goal: Generative AI-powered cyber fraud detection, damage mapping and adaptive recovery system.
 
-Phase 3 adds phishing detection, local URL checks, optional VirusTotal reputation, PNG/JPEG QR decoding, and private PostgreSQL scan history. Phase 4 adds Gemini scam conversation analysis, local screenshot OCR, and complaint drafting and PDF export. Phase 5 adds [Cyber Damage Mapping](#phase-5-cyber-damage-mapping) with optional Gemini assistance. Adaptive Recovery remains **Pending**. Registration, sign-in, sign-out, dashboard and profile continue to use PostgreSQL. You can browse the landing page without an account.
+All six phases are implemented locally. Register to use phishing detection, URL and QR checks, scam analysis, complaint drafting, [Cyber Damage Mapping](#phase-5-cyber-damage-mapping) and the [Adaptive Recovery Engine](#phase-6-adaptive-recovery-engine). The landing page is public. PostgreSQL stores private records. Recovery guidance does not verify account security or perform actions for you.
+
+### How the system fits together
+
+Flask serves Jinja pages and checks the signed-in user against incident ownership in PostgreSQL. Local services classify messages, inspect URLs, decode QR codes and extract screenshot text. Consented external requests support reputation checks and structured analysis. A saved scan or conversation can seed a damage map. A versioned map can start a recovery plan. Each later assessment updates the plan in the same transaction and retains the earlier checklist. Complaint drafting is a separate user-initiated workflow.
+
+For a fresh installation, follow the setup sections below. For an existing installation, keep your private files, upgrade the database to `0004_adaptive_recovery` and restart Flask using [Run locally](#run-locally). All six tools share that schema.
 
 ## Get the project from GitHub
 
@@ -71,7 +77,7 @@ The first command applies the versioned schema to PostgreSQL. The second starts 
 | `SECRET_KEY` | Required. Generate it locally using the command above. Flask uses it to sign session cookies. |
 | `SESSION_COOKIE_SECURE` | Use `false` for local HTTP and `true` under HTTPS. |
 | `VIRUSTOTAL_API_KEY` | Optional. Leave empty for local URL and QR checks. |
-| `GEMINI_API_KEY` | Required for sending a consented analysis or complaint drafting request to Gemini. |
+| `GEMINI_API_KEY` | Required for consented conversation analysis and complaint drafting. Optional for damage mapping and recovery. |
 | `GEMINI_MODEL` | Optional model override. Defaults to `gemini-3.5-flash-lite`. |
 | `TESSERACT_CMD` | Full path to the installed Tesseract executable if it is outside PATH. |
 | `TESSERACT_LANG` | OCR language data installed on your machine, default `eng`. Use `eng+hin` if both data sets are installed. |
@@ -97,7 +103,8 @@ Flask and Jinja serve the site. SQLAlchemy and psycopg connect to PostgreSQL, an
 | `app/templates/` | Holds the shared layout, account and profile pages, dashboard, tool previews, and error pages. |
 | `app/static/` | Contains the dark navy and cyan theme and responsive navigation script. |
 | `app/damage.py`, `app/damage_pages.py` | Validate inputs, construct and interpret the graph, enforce incident ownership and store private revisions. |
-| `migrations/` | Contains the original schema, scam analysis and versioned damage assessments. |
+| `app/recovery.py`, `app/recovery_pages.py` | Select approved actions, validate dependencies, save progress and manage plan history. |
+| `migrations/` | Original schema, scam analysis, damage assessments and adaptive recovery revisions. |
 | `requirements.txt` | Lists the Python packages used by the app. |
 | `.gitignore` and `.env.example` | Exclude private local files from Git and list the app’s environment settings. |
 | `PROJECT_PLAN.md` | Outlines later implementation phases and acceptance checks. |
@@ -231,7 +238,7 @@ Run the database upgrade and restart Flask using the setup commands above. Migra
 2. Enter “I used a fake email login page.” Choose **Email account**. Answer Yes for credentials, linked services and social login resets. Leave uncertain questions as Unsure. Leave Gemini unchecked and click **Create and save map**.
 3. Expect High risk. Follow the arrows from entered credentials to email, linked social media and possible identity misuse. Select nodes with the pointer or dropdown. Try dragging the background, zooming, resetting and opening fullscreen.
 4. Under **Update answers**, report an unauthorized transaction and regenerate. Expect Critical risk. Only that payment is reported as damage. Open the earlier High version in **Map history**. Revisions have global IDs, so gaps are normal.
-5. To try Gemini with synthetic data, check consent immediately before saving. Look for **Gemini-assisted** or **Local fallback**. Each save requires fresh consent. **Delete this map** removes every version of that map and leaves the source record intact.
+5. To try Gemini with synthetic data, check consent immediately before saving. Look for **Gemini-assisted** or **Local fallback**. Each save requires fresh consent. **Delete this map** removes every version of that map and its recovery plan and activity history. The source record stays intact.
 
 ### Assessment rules and privacy
 
@@ -262,11 +269,11 @@ Each map has a separate `Incident`. Each save appends a `DamageAssessment` in `d
 | `graph.edges[]` | Node IDs in `source` and `target` plus `relation` (reported or possible). |
 | `mode`, `summary`, `missing`, `actions` | Display mode, summary, ordered unanswered keys and immediate precautions. |
 
-Future recovery logic should load the owner's latest revision by descending ID for the selected incident, check the schema version and validate `Context` and `Graph` before use. Node IDs are local to a snapshot. Use structured answers and states (Unknown, No identified exposure, Potential, User-reported confirmed damage). Preserve uncertainty and keep the assessment ID with each decision. Precautions are advice only. Phase 5 creates no recovery tasks.
+Recovery uses the owner's latest revision by descending assessment ID for the active plan. It validates version 1, `Context`, `Graph` and the locally reconstructed facts. Node IDs are local to a snapshot. The states are Unknown, No identified exposure, Potential and User-reported confirmed damage. Only a user request starts a plan. Saving another map version then updates that plan automatically.
 
 ### Verification and limitations
 
-The default suite skips three PostgreSQL integration tests. After migrating a local loopback database, enable them in PowerShell for the full run.
+The default suite skips the PostgreSQL integration tests. After migrating a local loopback database, enable them in PowerShell for the full run.
 
     $env:RUN_DAMAGE_DB = "1"
     .\.venv\Scripts\python.exe -m unittest discover -s tests -v
@@ -276,3 +283,70 @@ The default suite skips three PostgreSQL integration tests. After migrating a lo
 Phase 5 verification passed all 34 tests including 16 existing checks. The database tests create and remove synthetic users and exercise source ownership, CSRF, revisions, storage and deletion. The service tests mock external calls. Separate live checks verified PostgreSQL schema alignment and a Gemini selection linking social media to possible identity misuse. Headless Edge exercised the local workflow at desktop and mobile widths.
 
 The map models one selected source and one login account type per revision. It cannot inspect real accounts, check device permissions, verify reported losses or discover links automatically. Topics can miss context or negation. Confirm actions with the questionnaire. Large maps may need zoom or the evidence selector. AI availability and path selection vary with the model and quota. General precautions follow the [FTC's scam response guidance](https://consumer.ftc.gov/articles/what-do-if-you-were-scammed).
+
+## Phase 6 Adaptive Recovery Engine
+
+### Run locally
+
+For a first install, complete **Set up PostgreSQL on Windows** and **Configure and run the app** above. Install requirements in the project virtual environment, create your own private `.env` from the template only if missing, and follow the training and Tesseract sections for the earlier tools. Recovery adds no dependencies. It works without a Gemini key. On an existing installation keep the local configuration and model, stop the old Flask server, then run these commands from the project root.
+
+    .\.venv\Scripts\python.exe -m flask --app app db upgrade
+    .\.venv\Scripts\python.exe -m flask --app app db check
+    .\.venv\Scripts\python.exe -m flask --app app run --host 127.0.0.1
+
+Open [the local dashboard](http://127.0.0.1:5000/dashboard) and sign in. Never enter actual passwords, codes, PINs, card numbers or other secrets into incident descriptions or recovery forms.
+
+### Demo and expected behavior
+
+1. Open **Cyber Damage Mapping**. Choose Email account. Answer Yes for entering credentials, installing an app, linked services and social login resets. Save and click **Generate Recovery Plan**. This path runs locally.
+2. Review the reason and evidence under a task. Password replacement waits for **Switch to a trusted device**. Set that prerequisite to Completed and save. The password task becomes available. Complete it, then try Unable to complete on a different item and read the alternative.
+3. Return to the linked damage assessment and add an unauthorized transaction. Regenerate the map, then open **View recovery plan**. Bank contact, reporting and payment restriction appear immediately. Review reopened tasks and compare the previous read-only version. Filter by asset, priority or status.
+4. Open **Adaptive Recovery Engine** from the workspace to revisit plans or choose an earlier assessment. Opening an existing version preserves progress. When starting from an older assessment the app also creates the latest version locally. Only the most recent version is editable.
+5. To try Gemini, choose a current synthetic assessment, select the one-request consent checkbox and generate. Look for the mode above the title. For a local completion demo use a new blank map, review its uncertainties and mark the applicable actions Completed. The completion message still advises checking with the provider.
+
+### Rules and priority
+
+`app/recovery.py` checks the version 1 contract and matches reported answers and graph connections to 21 approved action IDs. Each entry specifies a title, instruction, rationale and alternative. A task also carries its evidence, asset, priority, order, prerequisites, review flag and status. The interface shows source precautions and unanswered questions. Unknown facts cannot establish compromise.
+
+| Priority | Examples and triggers |
+| --- | --- |
+| Critical | Contact the provider for bank or payment credential exposure. Report unauthorized payments and request restrictions immediately. Check a payment-related OTP with its issuer. |
+| High | Use a trusted device, review suspicious apps and permissions, secure exposed credentials, review sessions, check identity exposure and protect linked accounts. |
+| Medium | Review recovery details, enable additional authentication, preserve evidence and clarify insufficient information. Recovery settings become High when linked access is possible. |
+| Low | Check activity and clarify remaining uncertainties when a more urgent exposure is already known. |
+
+Email exposure adds forwarding checks. Social exposure adds profile review. Connected wallets and readable files depend on the corresponding graph paths. The version 1 questionnaire records reported unauthorized transactions, not a verified loss amount. Critical actions have no prerequisites. Python's topological sorter rejects cycles and missing references. A suspect installation makes a trusted device a prerequisite for sensitive changes. Checking recovery settings unlocks linked services and MFA. The next action is the highest-priority available Pending or In progress task, with a deterministic tie order.
+
+Only Completed satisfies a dependency. Unable to complete exposes an alternative. Not applicable excludes that item from the denominator. Both leave a critical warning unresolved. Reopening a prerequisite returns affected dependent work to Pending for review. Progress is the whole-number percentage of applicable tasks completed. An empty applicable set displays zero and prompts review. The original damage risk never decreases because of a checkbox.
+
+### Storage and adaptation
+
+Migration `0004_adaptive_recovery` follows `0003_damage_maps`. It adds three tables and leaves existing records and the legacy recovery task table intact.
+
+| Table | Role |
+| --- | --- |
+| `recovery_plans` | One plan per owner-scoped map incident. |
+| `recovery_versions` | One row per assessment, linked by foreign key. JSONB stores tasks by stable ID and assistance metadata. A revision counter rejects stale form submissions. |
+| `recovery_events` | Timestamped version activity, changed task statuses, new dependencies and explanation refreshes. |
+
+Map saves and plan adaptation share one transaction. The incident row is locked for updates. Rebuilding carries forward unchanged statuses. Changed evidence, priority, asset or prerequisites can reopen an item. A previously completed action that becomes relevant again is marked for review. Older versions preserve their status history. Repeated generation reuses the existing version. Deleting the entire map also removes its plan and activity. Dashboard totals include current versions only for adaptive plans.
+
+### Privacy and reporting
+
+Flask-Login, owner-scoped joins, no-store responses and CSRF apply to recovery. The server validates action IDs, statuses and dependency readiness. Gemini receives only approved task types, associated labels and reasons, risk and impact categories, priorities and unanswered question labels. The existing SDK configuration and a request-specific Pydantic schema limit responses to a supported focus, question, explanation style and alternative style. The application renders approved text locally. No personal narrative, evidence quotes, source IDs, account identifiers or secrets are sent. Consent is separate from map consent. Status changes and automatic updates are local. Missing consent uses Local rules. Unavailable or invalid responses use Local fallback.
+
+For financial cyber fraud in India, contact the bank immediately through official channels and call **1930**. Preserve evidence and use the [National Cyber Crime Reporting Portal](https://cybercrime.gov.in/). The [Ministry of Home Affairs announcement](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2287674&lang=1&reg=1) confirms the portal and helpline. See also [RBI financial awareness guidance](https://rbi.org.in/commonman/images/FAME202426022024.pdf#page=34) and [FTC account recovery guidance](https://consumer.ftc.gov/articles/how-recover-your-hacked-email-or-social-media-account). Complaint drafting uses the separate Phase 4 workflow and consent. The application never files complaints, contacts providers or changes credentials.
+
+### Verification and limits
+
+Use the full test command above with `RUN_DAMAGE_DB=1` and a migrated local PostgreSQL instance. All 65 tests passed, including 34 previous checks and 31 recovery tests. The total includes 13 PostgreSQL checks. Automated external-service tests use mocks. Alembic reported `0004_adaptive_recovery` at head with no pending schema changes.
+
+| Separate integration check | Observed result |
+| --- | --- |
+| Local account and detection workflow | Temporary registration, login, private routes, trained classifier, URL and QR checks, history, counts and logout passed. |
+| VirusTotal | The reserved example.org root stayed local as intended. A consented lookup of the public python.org root returned an existing report. |
+| Tesseract and complaints | Real OCR extracted synthetic text. Complaint editing and PDF generation passed. |
+| Live Gemini | Conversation analysis returned a temporary service error before a successful retry in the verification script. Exact quote verification, complaint outlining, damage-map assistance and recovery explanations all passed with synthetic data. External availability and quota can vary. |
+| Adaptive recovery | Headless Edge at 1366×900 and 375×812 verified task prerequisites, alternatives, filters, progress, map updates, historical plans and completion. Synthetic PostgreSQL records were cleaned up. |
+
+Guidance depends on the user's answers and the supported v1 graph. The engine cannot inspect external accounts or verify devices, money recovery or provider decisions. Multiple devices and accounts of the same kind are not modeled separately. Assistance selects approved explanations and alternatives, with no arbitrary free-text instructions. Browser checks use simulated viewport sizes. No background monitoring or public deployment is included.

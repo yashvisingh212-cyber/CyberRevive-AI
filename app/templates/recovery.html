@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/recovery.css') }}">
+<script defer src="{{ url_for('static', filename='js/recovery.js') }}"></script>
+<div class="recovery">
+{% set start = url_for('pages.feature', slug='recovery') %}
+{% if not row %}
+  <p class="eyebrow">Incident response</p>
+  <h1>Adaptive Recovery Engine</h1>
+  <p class="lede">Choose a damage assessment to see what needs attention first. Track your actions and revisit the plan as evidence changes.</p>
+  <section class="panel">
+    <h2>Start from a damage map</h2>
+    <p>For financial cyber fraud in India, contact your bank and call <strong>1930</strong> immediately. Do not wait for a plan.</p>
+    {% if choices %}
+    <form method="post" action="{{ start }}" id="generate" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Saved assessment
+        <select name="assessment" required>
+          {% for c in choices %}<option value="{{ c.id }}" {% if request.args.get('assessment') == c.id|string %}selected{% endif %}>Map #{{ c.incident_id }} · #{{ c.id }} · {{ c.snapshot.category }} · {{ c.snapshot.risk }} · {{ c.created_at.strftime('%d %b %Y %H:%M') }}</option>{% endfor %}
+        </select>
+      </label>
+      <p>Each map has one plan. Opening an existing version preserves your progress. Older assessments are read-only snapshots. The newest assessment controls your active checklist.</p>
+      <label class="scan-consent"><input type="checkbox" name="consent" value="yes">
+        Allow Gemini once to choose an explanation, alternative and follow-up from approved options. Only risk, impact state, action labels, priorities, asset types, approved reasons and unanswered questions are sent.</label>
+      <button class="button">Generate Recovery Plan</button> <span role="status"></span>
+    </form>
+    {% else %}
+    <p>Create a damage map before generating a checklist.</p>
+    {% endif %}
+    <p><a href="{{ url_for('pages.feature', slug='damage-map') }}">Create or update a damage map →</a></p>
+  </section>
+  <h2>Saved plans</h2>
+  {% for plan in plans %}
+    {% set stats = progress(plan.tasks) %}
+    {% set src = lookup[plan.assessment_id] %}
+    <a class="panel plan-link" href="{{ url_for('recovery.detail', key=plan.id) }}">
+      <span>Map #{{ src.incident_id }} · {{ src.snapshot.category }} · {{ src.snapshot.risk }}</span>
+      <strong>{{ stats.done }}/{{ stats.total }} tasks · {{ stats.critical|length }} critical unresolved →</strong>
+    </a>
+  {% else %}<p>No recovery plans saved yet.</p>{% endfor %}
+{% else %}
+  {% set tasks = row.tasks %}
+  {% set brief = row.assistance %}
+  {% set map_url = url_for('maps.revision', key=row.assessment_id) %}
+  <div class="rec-line"><a href="{{ start }}">← All plans</a><a href="{{ map_url }}">Damage assessment #{{ row.assessment_id }} ↗</a></div>
+  <p class="eyebrow">Plan #{{ row.plan_id }} · Version #{{ row.id }} · {{ brief.mode }}</p>
+  <h1>{{ data.category }} recovery</h1>
+  {% if not current %}
+  <p class="alert">Historical version · Progress is read-only. <a href="{{ url_for('recovery.detail', key=history[0].id) }}">Open current plan →</a></p>
+  {% endif %}
+  <div class="rec-grid">
+    <section class="panel">
+      <div class="rec-line"><strong>Checklist progress</strong><b class="percent">{{ stats.percent }}%</b></div>
+      <progress aria-label="Checklist completion" max="100" value="{{ stats.percent }}"></progress>
+      <p>{{ stats.done }} of {{ stats.total }} applicable actions completed · {{ tasks|length - stats.total }} excluded</p>
+      <p>User-reported actions only. This measures checklist completion, not account security.</p>
+    </section>
+    <section class="panel">
+      <div class="rec-line"><strong>Incident risk</strong><b class="priority {{ data.risk }}">{{ data.risk }}</b></div>
+      <p>{{ data.state }}</p>
+      <p>Potentially affected assets</p>
+      {% for n in data.graph.nodes if n.kind == 'asset' %}<span class="asset">{{ n.label }}</span>{% else %}None identified yet{% endfor %}
+    </section>
+  </div>
+  {% if stats.critical %}
+  <section class="alert" id="critical">
+    <strong>{{ stats.critical|length }} unresolved critical action{{ 's' if stats.critical|length != 1 }}</strong>
+    <ul>{% for k in stats.critical %}<li><a href="#task-{{ k }}">{{ library[k][0] }}</a> · {{ tasks[k].status }}</li>{% endfor %}</ul>
+    {% if 'report' in stats.critical %}In India, call <strong>1930</strong> for financial cyber fraud. Do not wait for the checklist.{% endif %}
+  </section>
+  {% endif %}
+  <section class="panel focus">
+    {% if stats.next %}
+      <p class="eyebrow">Next available action</p>
+      <h2>{{ library[stats.next][0] }}</h2>
+      <p>{{ library[stats.next][1] }}</p>
+      <a href="#task-{{ stats.next }}">View action ↓</a>
+    {% elif stats.complete %}
+      <h2>Applicable checklist complete</h2>
+      <p>Actual recovery may still need confirmation from the relevant service provider. Review any excluded critical actions.</p>
+    {% elif not stats.total %}<h2>No applicable actions selected</h2><p>Review exclusions and the incident details.</p>
+    {% else %}<h2>Review blocked or unavailable actions</h2><p>Use the alternatives below or revisit a prerequisite.</p>{% endif %}
+    {% for k in stats.unable %}<p><a href="#task-{{ k }}">{{ library[k][0] }}</a> · {{ library[k][3] }}</p>{% endfor %}
+  </section>
+  <section class="panel">
+    <h2>Recovery overview</h2>
+    {% if current and latest_change %}
+    <p class="review">Latest change · {{ latest_change.changes.messages|join(' ') }}</p>
+    {% endif %}
+    <p>{{ data.summary }}</p>
+    <p><strong>{{ library[brief.focus][0] }}</strong> · {{ tasks[brief.focus].status }}<br>
+      {{ tasks[brief.focus].reason if brief.explanation == 'impact' else library[brief.focus][2] }}</p>
+    {% if brief.question != 'none' %}<p>Follow-up · {{ questions[brief.question] }} <a href="{{ map_url }}#edit">Update answers</a></p>{% endif %}
+    <details><summary>Remaining uncertainties and original precautions</summary>
+      <ul>{% for q in data.missing %}<li>{{ questions[q] }}</li>{% endfor %}
+      {% for action in data.actions %}<li>{{ action }}</li>{% endfor %}</ul>
+      <p>External activity and recovery outcomes remain unverified.</p>
+    </details>
+  </section>
+  <div class="rec-line" id="checklist"><h2>Recovery checklist</h2><a href="#changes">Activity and versions ↓</a></div>
+  <p class="rec-key"><b class="Critical">Critical</b> Immediate · <b class="High">High</b> Urgent · <b class="Medium">Medium</b> Follow-up · <b class="Low">Low</b> Prevention</p>
+  <div class="filters" hidden>
+    {% for key, label, values in [('priority','Priority',priorities),('asset','Asset',assets),('status','Status',statuses)] %}
+    <label>{{ label }}<select id="filter-{{ key }}" data-filter="{{ key }}"><option value="">All</option>
+    {% for item in values %}<option>{{ item }}</option>{% endfor %}</select></label>
+    {% endfor %}
+    <button class="button secondary" id="reset">Clear filters</button>
+  </div>
+  <p id="matches" role="status"></p>
+  {% for k in stats.ordered %}
+    {% set task = tasks[k] %}
+    {% set action = library[k] %}
+    {% set waiting = blockers(tasks,k) %}
+    <article class="panel task {{ 'done' if task.status == 'Completed' }}" id="task-{{ k }}" data-asset="{{ task.asset }}" data-status="{{ task.status }}" data-priority="{{ task.priority }}">
+      <div class="rec-line"><span class="priority {{ task.priority }}">{{ task.priority }}</span><span>{{ task.asset }}</span>
+        <strong>{{ '✓ ' if task.status == 'Completed' }}{{ task.status }}</strong></div>
+      <h3>{{ action[0] }}</h3>
+      {% if task.review %}<p class="review">Review again · Evidence or a prerequisite changed after a previous completion.</p>{% endif %}
+      <p>{{ action[1] }}</p>
+      {% if task.requires %}<p>{{ 'Waiting for' if waiting else 'Prerequisites met' }} ·
+        {% for dep in waiting or task.requires %}<a href="#task-{{ dep }}">{{ library[dep][0] }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+      <details {% if task.status == 'Unable to complete' %}open{% endif %}><summary>Why this matters and other options</summary>
+        <p>{{ action[2] }} {{ task.reason }}</p>
+        <p>Evidence · {{ task.evidence|join(' · ') }}</p>
+        <p><strong>Alternative</strong> · {{ action[3] }}
+        {% if brief.alternative == 'assisted' %}Ask the relevant provider’s official support team for assisted recovery.{% endif %}</p>
+      </details>
+      {% if current %}
+      <form method="post" class="rec-line">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="revision" value="{{ row.revision }}">
+        <input type="hidden" name="task" value="{{ k }}">
+        <select aria-label="Status for {{ action[0] }}" name="status">
+          {% for s in statuses %}<option {% if task.status == s %}selected{% endif %} {% if waiting and s in ('In progress','Completed') %}disabled{% endif %}>{{ s }}</option>{% endfor %}
+        </select>
+        <button class="button small">Save status</button>
+      </form>
+      {% endif %}
+    </article>
+  {% endfor %}
+  <section class="panel">
+    <h2>Reporting in India</h2>
+    <p>For financial cyber fraud, call <strong>1930</strong> and contact the affected bank or provider through official channels immediately. Keep original evidence privately.</p>
+    <p><a href="https://cybercrime.gov.in/" rel="noreferrer" target="_blank">National Cyber Crime Reporting Portal ↗</a> ·
+    <a href="{{ url_for('pages.feature', slug='complaint') }}">Prepare a complaint draft</a></p>
+    <p>You decide whether to file. CyberRevive never submits reports or changes external accounts.</p>
+  </section>
+  <div class="rec-grid" id="changes">
+    <section class="panel"><h2>Activity across versions</h2>
+      {% for event in events %}<div class="event"><small>{{ event.created_at.strftime('%d %b %Y %H:%M %Z') }} · Version #{{ event.version_id }}</small>
+        {% for line in event.changes.messages %}<p>{{ line }}</p>{% endfor %}</div>{% endfor %}
+    </section>
+    <section class="panel"><h2>Plan versions</h2>
+      {% for v in history %}<p><a href="{{ url_for('recovery.detail', key=v.id) }}">Version #{{ v.id }} · Assessment #{{ v.assessment_id }}</a>
+      {{ ' · Current' if loop.first }}<br>{{ v.created_at.strftime('%d %b %Y %H:%M %Z') }}</p>{% endfor %}
+      {% if current %}<p><a href="{{ url_for('pages.feature', slug='recovery', assessment=row.assessment_id) }}">Optional Gemini explanation →</a></p>{% endif %}
+    </section>
+  </div>
+{% endif %}
+</div>
+{% endblock %}

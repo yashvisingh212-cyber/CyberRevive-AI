@@ -24,6 +24,16 @@
   </div>
   <p class="dm-mode">{{ data.mode }}</p>
   <p>{{ data.summary }}</p>
+  {% if data.context.answers.transaction == 'yes' %}
+  <p>Contact the affected bank immediately. In India, call <strong>1930</strong> for financial cyber fraud. Do not wait for the plan.</p>
+  {% endif %}
+  <form class="dm-row" method="post" action="{{ url_for('pages.feature', slug='recovery') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="assessment" value="{{ row.id }}">
+    {% if plan %}<a class="button" href="{{ url_for('recovery.detail', key=plan.id) }}">View recovery plan</a>
+    {% else %}<button type="submit" class="button">Generate Recovery Plan</button>{% endif %}
+    <a href="{{ url_for('pages.feature', slug='recovery', assessment=row.id) }}">Other versions and optional Gemini assistance</a>
+  </form>
   {% if data.context.source %}<p>Source · {{ nodes[0].evidence[0] }}</p>{% endif %}
   <p>Scan verdicts and description topics give context only. Dashed paths are possibilities. Reported damage has not been independently verified.</p>
   <section class="panel dm-map" id="viewer">
@@ -114,7 +124,7 @@
   </form>
   {% if row %}
   <details class="remove"><summary>Delete this map</summary>
-    <p>This permanently removes map #{{ row.incident_id }} and all its versions. Original scans and analyses stay in your history.</p>
+    <p>This permanently removes map #{{ row.incident_id }}, all versions and its entire recovery plan and activity history. Original scans and analyses stay in your history.</p>
     <form method="post" action="{{ url_for('maps.delete', key=row.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button class="button secondary">Delete map and all versions</button>

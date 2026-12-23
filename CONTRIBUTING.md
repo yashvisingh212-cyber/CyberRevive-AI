@@ -37,10 +37,23 @@ Accept the invitation to the private **CyberRevive-AI** repository. Clone it and
 - Commit source, tests, migrations, templates, and documentation. The repository excludes local settings, keys, database backups, uploads, scan reports, datasets, and serialized models.
 - If a credential reaches GitHub, revoke or rotate it and notify the repository owner. Deleting it in a later commit leaves earlier Git history intact.
 - Before opening a PR, run the service test command in the README. Also verify the relevant workflow against a local PostgreSQL database when your change affects persistence. Live VirusTotal checks require a local key and consent for a public URL.
-- Phase 4 is complete. For changes to its workflows, verify local OCR, Gemini consent and redaction, private histories, and PDF export with synthetic inputs. Keep Phase 6 pending. See PROJECT_PLAN.md for scope.
+- Phase 4 is complete. For changes to its workflows, verify local OCR, Gemini consent and redaction, private histories, and PDF export with synthetic inputs. See PROJECT_PLAN.md for scope.
 
 ## Phase 5 review
 
-Apply migration `0003_damage_maps` and run the full README test command with `RUN_DAMAGE_DB=1` on a local PostgreSQL instance. The baseline is 34 passing tests, including three database tests. Run `flask --app app db check`. Exercise source selection, owner isolation, revision history and deletion. Verify that the original scan survives deletion.
+Migration `0003_damage_maps` introduced versioned maps. Use the current migration head for all testing because map pages now query recovery versions. The 34 Phase 5 baseline tests are included in the full suite. Exercise source selection, owner isolation, revision history and deletion. Verify that map deletion removes its plan while the original scan survives.
 
-Keep the Cytoscape.js license with the local distribution. Test node selection, zoom, pan, reset, fullscreen and narrow layouts. Use the README demo for an optional live Gemini check with synthetic inputs and explicit consent. Report fallback and live results separately. Preserve the strict path and question schema and avoid storing free text. Document changes to the versioned JSONB contract before a future recovery consumer uses them.
+Keep the Cytoscape.js license with the local distribution. Test node selection, zoom, pan, reset, fullscreen and narrow layouts. Use the README demo for an optional live Gemini check with synthetic inputs and explicit consent. Report fallback and live results separately. Preserve the strict path and question schema and avoid storing free text. Coordinate changes to the JSONB contract with the recovery validator.
+
+## Phase 6 review
+
+Follow README.md to install dependencies and run `flask --app app db upgrade` through `0004_adaptive_recovery`. Run `flask --app app db check` and the full suite with `RUN_DAMAGE_DB=1` on loopback PostgreSQL. The combined baseline is 65 tests, including 31 recovery tests. Use synthetic accounts and clean them up.
+
+Review changes to the 21-action library against current official guidance. Test urgent reporting without prerequisites, blocked credentials, alternative instructions, stale and unauthorized submissions, completion, exclusions and map revisions. Verify that earlier versions remain read-only. Repeat the README demo at desktop and mobile widths. Keep Gemini limited to approved options and report the outcome of any consented live test separately. Never use real incidents in examples or imply that progress verifies external outcomes.
+
+## Final integration checklist
+
+- Record the test count and any skips. Verify the migration head and check that Alembic finds no schema differences.
+- Check registration through logout, the trained model, QR decoding, local OCR, editable PDFs, map history and checklist updates. Use synthetic text and temporary accounts. The example.org root intentionally stays local. For an authorized VirusTotal check, use the public root described in README.md.
+- Check staged paths, ignored files and credential matches without printing secrets. Keep logs, screenshots and local setup files out of the PR.
+- Confirm the PR targets main and leave merging and deployment to a separate decision.

@@ -9,6 +9,8 @@ from .extensions import db
 from .features import FEATURES, FEATURES_BY_SLUG
 from .forms import LoginForm, RegistrationForm
 from .models import ComplaintReport, Incident, RecoveryTask, ScanResult, User
+from .recovery import progress
+from .recovery_pages import current_versions, render_recovery
 from .scans import SCAN_LABELS, render_scan, scan_query
 
 pages = Blueprint("pages", __name__)
@@ -105,12 +107,17 @@ def dashboard():
                                    .where(RecoveryTask.completed_at.is_not(None))
                                    .order_by(RecoveryTask.completed_at.desc(), RecoveryTask.id.desc()).limit(5))
     activity.extend((item.completed_at, "Recovery task completed", item.title) for item in completed)
-    activity.sort(key=lambda item: item[0], reverse=True)
     total_tasks, completed_tasks = db.session.execute(
         db.select(db.func.count(RecoveryTask.id), db.func.count(RecoveryTask.completed_at))
         .join(Incident, RecoveryTask.incident_id == Incident.id)
         .where(Incident.user_id == user_id)
     ).one()
+    for version in current_versions():
+        stats = progress(version.tasks)
+        total_tasks += stats["total"]
+        completed_tasks += stats["done"]
+        activity.append((version.created_at, "Recovery plan", f"Assessment #{version.assessment_id}"))
+    activity.sort(key=lambda item: item[0], reverse=True)
     scan_counts = dict(db.session.execute(
         scan_query(user_id).with_only_columns(ScanResult.verdict, db.func.count(ScanResult.id))
         .group_by(ScanResult.verdict)
@@ -142,6 +149,8 @@ def feature(slug):
         return render_complaint(selected)
     if slug == "damage-map":
         return render_damage()
+    if slug == "recovery":
+        return render_recovery()
     if selected.enabled:
         return render_scan(selected)
     if request.method == "POST":
