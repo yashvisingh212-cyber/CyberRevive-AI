@@ -3,6 +3,7 @@ from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from .damage_pages import render_damage
 from .evidence import render_analysis, render_complaint
 from .extensions import db
 from .features import FEATURES, FEATURES_BY_SLUG
@@ -139,6 +140,8 @@ def feature(slug):
         return render_analysis(selected)
     if slug == "complaint":
         return render_complaint(selected)
+    if slug == "damage-map":
+        return render_damage()
     if selected.enabled:
         return render_scan(selected)
     if request.method == "POST":

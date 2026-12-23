@@ -34,6 +34,12 @@ dist/
 instance/
 uploads/
 private-evidence/
+evidence/
+datasets/
+data/
+*.csv
+*.csv.gz
+*.parquet
 reports/
 logs/
 .temp/
@@ -43,6 +49,10 @@ tmp/
 *.log
 *.log.*
 *.dump
+*.dump.gz
+*.sql
+*.sql.gz
+*.sql.zip
 *.backup
 *.sqlite*
 *.db

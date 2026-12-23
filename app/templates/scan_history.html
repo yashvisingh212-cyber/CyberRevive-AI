@@ -12,6 +12,7 @@
     {% if scan.details and scan.details.evidence %}
     <ul>{% for item in scan.details.evidence %}<li>{{ item }}</li>{% endfor %}</ul>
     {% endif %}
+    <a href="{{ url_for('pages.feature', slug='damage-map', source=scan.scan_type ~ '-' ~ scan.id) }}">Map possible damage</a>
   </article>
   {% endfor %}
 </div>

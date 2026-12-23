@@ -2,7 +2,7 @@
 
 Project goal: Generative AI-powered cyber fraud detection, damage mapping and adaptive recovery system.
 
-Phase 3 adds phishing detection, local URL checks, optional VirusTotal reputation, PNG/JPEG QR decoding, and private PostgreSQL scan history. Phase 4 adds Gemini scam conversation analysis, local screenshot OCR, and complaint drafting and PDF export. Cyber Damage Mapping and Adaptive Recovery still display **Pending**. Registration, sign-in, sign-out, dashboard and profile continue to use PostgreSQL. You can browse the landing page without an account.
+Phase 3 adds phishing detection, local URL checks, optional VirusTotal reputation, PNG/JPEG QR decoding, and private PostgreSQL scan history. Phase 4 adds Gemini scam conversation analysis, local screenshot OCR, and complaint drafting and PDF export. Phase 5 adds [Cyber Damage Mapping](#phase-5-cyber-damage-mapping) with optional Gemini assistance. Adaptive Recovery remains **Pending**. Registration, sign-in, sign-out, dashboard and profile continue to use PostgreSQL. You can browse the landing page without an account.
 
 ## Get the project from GitHub
 
@@ -96,7 +96,8 @@ Flask and Jinja serve the site. SQLAlchemy and psycopg connect to PostgreSQL, an
 | `app/screenshot_ocr.py`, `app/complaint_pdf.py` | Validate OCR inputs, invoke local Tesseract, and render complaint drafts to PDF. |
 | `app/templates/` | Holds the shared layout, account and profile pages, dashboard, tool previews, and error pages. |
 | `app/static/` | Contains the dark navy and cyan theme and responsive navigation script. |
-| `migrations/` | Contains the original database schema and the Phase 4 scam analysis revision. |
+| `app/damage.py`, `app/damage_pages.py` | Validate inputs, construct and interpret the graph, enforce incident ownership and store private revisions. |
+| `migrations/` | Contains the original schema, scam analysis and versioned damage assessments. |
 | `requirements.txt` | Lists the Python packages used by the app. |
 | `.gitignore` and `.env.example` | Exclude private local files from Git and list the app’s environment settings. |
 | `PROJECT_PLAN.md` | Outlines later implementation phases and acceptance checks. |
@@ -171,7 +172,6 @@ These tests use actual image decoding and mocked VirusTotal HTTP calls. A live V
 - Local tests covered PNG and JPEG decoding, invalid inputs, upload limits, and missing API keys.
 - Live PostgreSQL checks verified authenticated scan history, scan counts, CSRF, data minimization, and isolation using two temporary accounts. The accounts and test records were removed.
 - A signed-in live VirusTotal lookup for the existing public `https://python.org/` report returned HTTP 200 and persisted derived findings. New submissions, timeouts and rate limits were checked with mocked HTTP calls.
-- Cyber Damage Mapping and Adaptive Recovery remain pending.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for branches and pull requests.
 
@@ -220,3 +220,59 @@ All 16 automated service tests passed. The PostgreSQL migration `0002_scam_analy
 Live tests used synthetic evidence. Gemini analyzed a pasted conversation and returned a high-risk assessment with three verified quotes. Tesseract extracted a PNG and JPEG into the editable review field, and live Gemini analysis of the reviewed text produced two verified quotes. A live Gemini complaint outline used the supplied date, loss, and evidence. Complaint edits persisted and ReportLab returned a downloadable PDF. Both analyses and the complaint were scoped to their owner in PostgreSQL. The second account could neither view nor modify the records. Temporary test accounts and data were removed.
 
 Automated service tests use mocked Gemini and Tesseract calls where appropriate. To repeat a live test, follow the local setup above and use only synthetic evidence.
+
+## Phase 5 Cyber Damage Mapping
+
+Run the database upgrade and restart Flask using the setup commands above. Migration `0003_damage_maps` follows `0002_scam_analysis`. No new Python dependencies, Node installation or external graph service are required. Cytoscape.js 3.33.1 and its MIT license are bundled in `app/static/vendor/`. The optional Gemini mode uses the existing server-side key and model.
+
+### Five-minute demo
+
+1. Sign in and open **Cyber Damage Mapping**. Start manually or choose a previous phishing, URL, QR or conversation result from the source menu. You can also select **Map possible damage** in scan history or on a conversation result.
+2. Enter “I used a fake email login page.” Choose **Email account**. Answer Yes for credentials, linked services and social login resets. Leave uncertain questions as Unsure. Leave Gemini unchecked and click **Create and save map**.
+3. Expect High risk. Follow the arrows from entered credentials to email, linked social media and possible identity misuse. Select nodes with the pointer or dropdown. Try dragging the background, zooming, resetting and opening fullscreen.
+4. Under **Update answers**, report an unauthorized transaction and regenerate. Expect Critical risk. Only that payment is reported as damage. Open the earlier High version in **Map history**. Revisions have global IDs, so gaps are normal.
+5. To try Gemini with synthetic data, check consent immediately before saving. Look for **Gemini-assisted** or **Local fallback**. Each save requires fresh consent. **Delete this map** removes every version of that map and leaves the source record intact.
+
+### Assessment rules and privacy
+
+Flask accepts up to 2,000 characters. Local redaction and English keyword matching produce a fixed list of topics for categorization and question priority. The original description is discarded. Selecting an earlier result references its type, ID and verdict. A warning adds a precaution. Neither keywords nor scan verdicts establish what happened. Explicit Yes answers create evidence paths. A linked account alone establishes no exposure.
+
+| Overall risk | Evidence and reasoning |
+| --- | --- |
+| Critical | The user reports an unauthorized transaction. The cause remains unverified. |
+| High | Login credentials, an OTP, banking data or identity information were disclosed, or a suspicious application was installed. |
+| Moderate | A link was opened without a reported higher-risk action. Linked effects such as possible impersonation also receive this level. |
+| Low | All direct exposures were denied. There is no identified exposure in these answers. |
+| Unknown | No direct exposure was reported and some direct answers are missing. |
+
+The highest supported level wins. Exposure, asset and consequence nodes retain explanations and evidence. Solid arrows denote reported events. Dashed arrows indicate possible effects, including spread over a reported dependency. The graph validator requires unique nodes, reachable targets, forward edges and a single incident root. Jinja serializes the graph as JSON and the browser displays text using Cytoscape and DOM text nodes.
+
+Gemini receives only categorical context, risk choices, possible paths and unanswered questions. Source IDs, private text, screenshots, raw URLs and quotes are excluded. The SDK uses a per-request Pydantic schema limiting summary choices to existing paths and unanswered questions. The app renders the chosen relationship and explanation from approved sentences. Gemini cannot set risk, create edges or confirm damage. Missing configuration, API errors or invalid output leave the local assessment intact. The summary mode records which method succeeded.
+
+### PostgreSQL and Phase 6 data contract
+
+Each map has a separate `Incident`. Each save appends a `DamageAssessment` in `damage_assessments` with `id`, `incident_id`, `created_at` and one JSONB `snapshot`. Keeping nodes, edges and classifications together preserves historical evidence when responses change. The original source incident is separate. All lookups join incidents and filter by the authenticated user. Deleting the map incident cascades to its revisions.
+
+| Snapshot v1 field | Meaning |
+| --- | --- |
+| `version`, `category`, `risk`, `state` | Integer 1, incident label, highest qualitative risk and overall evidence state. |
+| `context.source` | Null or an owner-checked record with `kind` (phishing, url, qr, conversation), integer `id` and `verdict`. |
+| `context.answers`, `context.account`, `context.topics` | Question keys from `QUESTIONS` mapped to yes/no/unknown, account key from `ACCOUNTS` and local topic labels. |
+| `graph.nodes[]` | Each has `id`, `kind` (incident, exposure, asset, consequence), `label`, `risk`, `state`, `reason` and a list of evidence strings in `evidence`. |
+| `graph.edges[]` | Node IDs in `source` and `target` plus `relation` (reported or possible). |
+| `mode`, `summary`, `missing`, `actions` | Display mode, summary, ordered unanswered keys and immediate precautions. |
+
+Future recovery logic should load the owner's latest revision by descending ID for the selected incident, check the schema version and validate `Context` and `Graph` before use. Node IDs are local to a snapshot. Use structured answers and states (Unknown, No identified exposure, Potential, User-reported confirmed damage). Preserve uncertainty and keep the assessment ID with each decision. Precautions are advice only. Phase 5 creates no recovery tasks.
+
+### Verification and limitations
+
+The default suite skips three PostgreSQL integration tests. After migrating a local loopback database, enable them in PowerShell for the full run.
+
+    $env:RUN_DAMAGE_DB = "1"
+    .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+    Remove-Item Env:RUN_DAMAGE_DB
+    .\.venv\Scripts\python.exe -m flask --app app db check
+
+Phase 5 verification passed all 34 tests including 16 existing checks. The database tests create and remove synthetic users and exercise source ownership, CSRF, revisions, storage and deletion. The service tests mock external calls. Separate live checks verified PostgreSQL schema alignment and a Gemini selection linking social media to possible identity misuse. Headless Edge exercised the local workflow at desktop and mobile widths.
+
+The map models one selected source and one login account type per revision. It cannot inspect real accounts, check device permissions, verify reported losses or discover links automatically. Topics can miss context or negation. Confirm actions with the questionnaire. Large maps may need zoom or the evidence selector. AI availability and path selection vary with the model and quota. General precautions follow the [FTC's scam response guidance](https://consumer.ftc.gov/articles/what-do-if-you-were-scammed).

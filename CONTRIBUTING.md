@@ -37,4 +37,10 @@ Accept the invitation to the private **CyberRevive-AI** repository. Clone it and
 - Commit source, tests, migrations, templates, and documentation. The repository excludes local settings, keys, database backups, uploads, scan reports, datasets, and serialized models.
 - If a credential reaches GitHub, revoke or rotate it and notify the repository owner. Deleting it in a later commit leaves earlier Git history intact.
 - Before opening a PR, run the service test command in the README. Also verify the relevant workflow against a local PostgreSQL database when your change affects persistence. Live VirusTotal checks require a local key and consent for a public URL.
-- Phase 4 is complete. For changes to its workflows, verify local OCR, Gemini consent and redaction, private histories, and PDF export with synthetic inputs. Keep Phase 5 and later pending until the team agrees to start them. See PROJECT_PLAN.md for scope.
+- Phase 4 is complete. For changes to its workflows, verify local OCR, Gemini consent and redaction, private histories, and PDF export with synthetic inputs. Keep Phase 6 pending. See PROJECT_PLAN.md for scope.
+
+## Phase 5 review
+
+Apply migration `0003_damage_maps` and run the full README test command with `RUN_DAMAGE_DB=1` on a local PostgreSQL instance. The baseline is 34 passing tests, including three database tests. Run `flask --app app db check`. Exercise source selection, owner isolation, revision history and deletion. Verify that the original scan survives deletion.
+
+Keep the Cytoscape.js license with the local distribution. Test node selection, zoom, pan, reset, fullscreen and narrow layouts. Use the README demo for an optional live Gemini check with synthetic inputs and explicit consent. Report fallback and live results separately. Preserve the strict path and question schema and avoid storing free text. Document changes to the versioned JSONB contract before a future recovery consumer uses them.
